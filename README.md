@@ -6,6 +6,9 @@ It was built using .Net 6 in Visual Studio Community 2022. The bot also leverage
 ## May 2024 Update
 I took a moment to upgrade the Bot to use DotNet 8 and I also updated to the latest version of Discord.Net (3.15.0). I haven't ran extensive tests with the upgraded frameworks, but there didn't seem to be any deprecated features the bot uses.
 
+## November 2026 Update
+Upgraded the Bot to DotNet 10 (LTS), Discord.Net 3.20.2, and the Microsoft.Extensions packages to 10.0.15.
+
 ## Usage
 1. Create Your Event
    - Create your event by typing !rr CreateEvent followed by a name, the raid type, and the date and time of the event.
