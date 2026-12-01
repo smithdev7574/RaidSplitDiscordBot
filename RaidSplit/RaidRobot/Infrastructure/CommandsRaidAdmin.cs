@@ -22,6 +22,12 @@ namespace RaidRobot.Infrastructure
                     return;
                 }
 
+                if (config.Settings.Game == Games.WowForever)
+                {
+                    await ReplyAsync($"For WoW Forever use /{WoW.WowSlashCommandHandler.CREATE_EVENT_COMMAND} instead.");
+                    return;
+                }
+
                 if (!DateTime.TryParse(eventDate, out var eventTime))
                 {
                     await ReplyAsync("Event Date must be a valid date mm/dd/yy hh:mm...");

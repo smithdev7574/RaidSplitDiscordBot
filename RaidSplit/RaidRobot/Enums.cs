@@ -35,4 +35,18 @@ namespace RaidRobot
         Inviter = 3,
     }
 
+    public enum Games
+    {
+        EverQuest = 1,
+        WowForever = 2,
+    }
+
+    public enum RaidRoles
+    {
+        Tank = 1,
+        Healer = 2,
+        MeleeDps = 3,
+        RangedDps = 4,
+    }
+
 }

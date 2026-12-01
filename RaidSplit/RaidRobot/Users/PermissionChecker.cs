@@ -18,8 +18,11 @@ namespace RaidRobot.Users
 
         public (bool HasPremission, string Message) CheckManagerPermissions(SocketCommandContext context, string command)
         {
+            return CheckManagerPermissions(context.User as IGuildUser, command);
+        }
 
-            var user = context.User as IGuildUser;
+        public (bool HasPremission, string Message) CheckManagerPermissions(IGuildUser user, string command)
+        {
             if (user == null) return (false, "Could not find user.");
 
             if (!user.GuildPermissions.ManageGuild)

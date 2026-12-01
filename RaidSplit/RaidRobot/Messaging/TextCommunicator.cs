@@ -18,7 +18,7 @@ namespace RaidRobot.Messaging
             this.client = client;
         }
 
-        public async Task<RestUserMessage> SendMessage(ulong guildID, ulong channelID, string message)
+        public async Task<RestUserMessage> SendMessage(ulong guildID, ulong channelID, string message, ComponentBuilder componentBuilder = null)
         {
             var guild = client.GetGuild(guildID);
             var channel = guild?.GetTextChannel(channelID);
@@ -26,7 +26,7 @@ namespace RaidRobot.Messaging
             if (channel == null)
                 throw new Exception($"Could not locate channel id {channelID} in guild {guildID}");
 
-            var returnMessage = await channel.SendMessageAsync(message);
+            var returnMessage = await channel.SendMessageAsync(message, components: componentBuilder?.Build());
             return returnMessage;
         }
 
