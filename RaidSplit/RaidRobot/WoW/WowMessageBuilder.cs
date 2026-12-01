@@ -45,7 +45,8 @@ namespace RaidRobot.WoW
             var builder = new ComponentBuilder();
             foreach (var role in Enum.GetValues<RaidRoles>())
             {
-                builder.WithButton(role.ToDisplayName(), WowComponentID.Build(WowComponentID.ACTION_SIGN_UP, raidEvent.EventID, role), ButtonStyle.Primary, row: 0);
+                builder.WithButton(role.ToDisplayName(), WowComponentID.Build(WowComponentID.ACTION_SIGN_UP, raidEvent.EventID, role), ButtonStyle.Primary,
+                    WowEmotes.Parse(role.ToEmoji()), row: 0);
             }
 
             builder.WithButton("Add character", WowComponentID.Build(WowComponentID.ACTION_ADD_CHARACTER, raidEvent.EventID), ButtonStyle.Secondary, row: 1);
@@ -61,15 +62,10 @@ namespace RaidRobot.WoW
             sb.AppendLine($"**{raidEvent.EventName} on {raidEvent.EventDT.ToShortDateString()} at {raidEvent.EventDT.ToString("hh:mm tt")}**");
             sb.AppendLine($"Raid size {raidEvent.RaidSize}, needs at least {raidEvent.MinTanks} tanks and {raidEvent.MinHealers} healers per raid.");
             sb.AppendLine($"__Total ({signups.Count})  " +
-                string.Join("  ", Enum.GetValues<RaidRoles>().Select(role => $"{role.ToDisplayName()} ({signups.Count(x => x.Role == role)})")) +
+                string.Join("  ", Enum.GetValues<RaidRoles>().Select(role => $"{role.ToEmoji()} {role.ToDisplayName()} ({signups.Count(x => x.Role == role)})")) +
                 "__");
 
-            var fullList = buildRoleLists(signups, x => $"{x.CharacterName} ({x.ClassName})");
-            if (fullList.Length <= MAX_LIST_LENGTH)
-                sb.Append(fullList);
-            else
-                sb.Append(buildRoleLists(signups, x => x.CharacterName));
-
+            sb.Append(buildRoleListsThatFit(signups));
             return sb.ToString();
         }
 
@@ -83,7 +79,7 @@ namespace RaidRobot.WoW
 
             foreach (var character in characters)
             {
-                menu.AddOption(character.CharacterName, character.CharacterName, character.ClassName);
+                menu.AddOption(character.CharacterName, character.CharacterName, character.ClassName, WowEmotes.Parse(classEmoji(character.ClassName)));
             }
 
             return new ComponentBuilder().WithSelectMenu(menu);
@@ -100,15 +96,90 @@ namespace RaidRobot.WoW
                 .Build();
         }
 
+        public string BuildRaidMessage(RaidEvent raidEvent, int raidNumber, List<WowSignup> members, List<string> warnings)
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine($"**{eventTitle(raidEvent)} - Raid {raidNumber} ({members.Count}/{raidEvent.RaidSize})**{finalTag(raidEvent)}");
+            sb.AppendLine($"{RaidRoles.Tank.ToEmoji()} Tanks {members.Count(x => x.Role == RaidRoles.Tank)}/{raidEvent.MinTanks} min  " +
+                $"{RaidRoles.Healer.ToEmoji()} Healers {members.Count(x => x.Role == RaidRoles.Healer)}/{raidEvent.MinHealers} min  " +
+                $"{RaidRoles.MeleeDps.ToEmoji()} Melee DPS {members.Count(x => x.Role == RaidRoles.MeleeDps)}  " +
+                $"{RaidRoles.RangedDps.ToEmoji()} Ranged DPS {members.Count(x => x.Role == RaidRoles.RangedDps)}");
+
+            sb.Append(buildRoleListsThatFit(members.OrderBy(x => x.CharacterName).ToList()));
+
+            foreach (var warning in warnings)
+            {
+                sb.AppendLine($"⚠️ {warning}");
+            }
+
+            return sb.ToString();
+        }
+
+        public string BuildBenchMessage(RaidEvent raidEvent, List<WowSignup> bench)
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine($"**{eventTitle(raidEvent)} - Bench ({bench.Count})**{finalTag(raidEvent)}");
+            if (!bench.Any())
+            {
+                sb.AppendLine("No one is on the bench.");
+                return sb.ToString();
+            }
+
+            sb.AppendLine("In signup order. If you're here, look for a PUG or wait for a spot to open up.");
+            var lines = new StringBuilder();
+            for (var index = 0; index < bench.Count; index++)
+            {
+                var line = $"{index + 1}. {characterLabel(bench[index])} - {bench[index].Role.ToEmoji()} {bench[index].Role.ToDisplayName()}";
+                if (lines.Length + line.Length > MAX_LIST_LENGTH)
+                {
+                    lines.AppendLine($"...and {bench.Count - index} more.");
+                    break;
+                }
+                lines.AppendLine(line);
+            }
+
+            sb.Append(lines);
+            return sb.ToString();
+        }
+
+        private string eventTitle(RaidEvent raidEvent)
+        {
+            return $"{raidEvent.EventName} on {raidEvent.EventDT.ToShortDateString()} at {raidEvent.EventDT.ToString("hh:mm tt")}";
+        }
+
+        private string finalTag(RaidEvent raidEvent)
+        {
+            return raidEvent.FinalizedDT != null ? " - FINAL" : " - Preview";
+        }
+
+        // Custom server emojis are long (<:name:id>), so a big list falls back to plain names to stay under Discord's limit.
+        private string buildRoleListsThatFit(List<WowSignup> signups)
+        {
+            var fullList = buildRoleLists(signups, characterLabel);
+            return fullList.Length <= MAX_LIST_LENGTH ? fullList : buildRoleLists(signups, x => x.CharacterName);
+        }
+
         private string buildRoleLists(List<WowSignup> signups, Func<WowSignup, string> describe)
         {
             var sb = new StringBuilder();
             foreach (var role in Enum.GetValues<RaidRoles>())
             {
                 var inRole = signups.Where(x => x.Role == role).Select(describe).ToList();
-                sb.AppendLine($"**{role.ToDisplayName()}** ({inRole.Count}) {string.Join(", ", inRole)}");
+                sb.AppendLine($"{role.ToEmoji()} **{role.ToDisplayName()}** ({inRole.Count}) {string.Join(", ", inRole)}");
             }
             return sb.ToString();
+        }
+
+        // Shows the class emoji when one is configured, otherwise the class name.
+        private string characterLabel(WowSignup signup)
+        {
+            var emoji = classEmoji(signup.ClassName);
+            return string.IsNullOrWhiteSpace(emoji) ? $"{signup.CharacterName} ({signup.ClassName})" : $"{emoji} {signup.CharacterName}";
+        }
+
+        private string classEmoji(string className)
+        {
+            return config.WowForever.Classes.FirstOrDefault(x => string.Equals(x.Name, className, StringComparison.OrdinalIgnoreCase))?.EmojiCode;
         }
     }
 }

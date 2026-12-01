@@ -38,6 +38,10 @@ namespace RaidRobot.Data.Entities
         public int MinTanks { get; set; }
         public int MinHealers { get; set; }
         public Dictionary<ulong, WowSignup> WowSignups { get; set; } = new Dictionary<ulong, WowSignup>();
+        public DateTime? WowPreviewDT { get; set; }
+        public List<WowRaidAssignment> WowRaids { get; set; } = new List<WowRaidAssignment>();
+        public List<ulong> WowBench { get; set; } = new List<ulong>();
+        public MessageDetail WowBenchMessage { get; set; }
 
 
         public override string ToString()

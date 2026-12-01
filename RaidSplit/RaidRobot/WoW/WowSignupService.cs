@@ -17,14 +17,17 @@ namespace RaidRobot.WoW
 
         private readonly IRaidSplitConfiguration config;
         private readonly ISplitDataStore splitDataStore;
+        private readonly IWowRaidEditor raidEditor;
 
-        // Button clicks arrive on separate threads; this keeps two clicks from editing the same signups at once.
-        private readonly object signupLock = new object();
+        // Button clicks arrive on separate threads; this keeps two clicks from adding the same character at once.
+        // Event changes lock the event itself, the same lock the raid editor uses.
+        private readonly object rosterLock = new object();
 
-        public WowSignupService(IRaidSplitConfiguration config, ISplitDataStore splitDataStore)
+        public WowSignupService(IRaidSplitConfiguration config, ISplitDataStore splitDataStore, IWowRaidEditor raidEditor)
         {
             this.config = config;
             this.splitDataStore = splitDataStore;
+            this.raidEditor = raidEditor;
         }
 
         public WowClass FindClass(string className)
@@ -58,7 +61,7 @@ namespace RaidRobot.WoW
             if (wowClass == null)
                 return (false, $"{className} isn't a class I know. Choose one of: {string.Join(", ", config.WowForever.Classes.Select(x => x.Name))}.");
 
-            lock (signupLock)
+            lock (rosterLock)
             {
                 var existing = findCharacter(characterName);
                 if (existing != null && existing.UserId != userID)
@@ -97,7 +100,7 @@ namespace RaidRobot.WoW
             if (wowClass == null || !wowClass.Roles.Contains(role))
                 return (false, $"A {character.ClassName} can't sign up as {role.ToDisplayName()}.");
 
-            lock (signupLock)
+            lock (raidEvent)
             {
                 // One signup per person: changing character or role keeps their original place in line.
                 var isChange = raidEvent.WowSignups.TryGetValue(userID, out var signup);
@@ -105,6 +108,7 @@ namespace RaidRobot.WoW
                 {
                     signup = new WowSignup() { UserID = userID, SignupDT = DateTime.Now };
                     raidEvent.WowSignups[userID] = signup;
+                    raidEditor.AddToBench(raidEvent, userID);
                 }
 
                 signup.CharacterName = character.CharacterName;
@@ -123,11 +127,12 @@ namespace RaidRobot.WoW
             if (!openCheck.WasSuccessful)
                 return openCheck;
 
-            lock (signupLock)
+            lock (raidEvent)
             {
                 if (!raidEvent.WowSignups.Remove(userID, out var signup))
                     return (false, $"You aren't signed up for {raidEvent.EventName}.");
 
+                raidEditor.Remove(raidEvent, userID);
                 splitDataStore.SaveChanges();
                 return (true, $"Withdrew {signup.CharacterName} from {raidEvent.EventName}.");
             }
@@ -141,7 +146,7 @@ namespace RaidRobot.WoW
             if (minTanks + minHealers > raidEvent.RaidSize)
                 return (false, $"{minTanks} tanks and {minHealers} healers won't fit in a raid of {raidEvent.RaidSize}.");
 
-            lock (signupLock)
+            lock (raidEvent)
             {
                 raidEvent.MinTanks = minTanks;
                 raidEvent.MinHealers = minHealers;

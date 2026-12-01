@@ -176,6 +176,10 @@ namespace RaidRobot.WoW
         {
             using var scope = scopeFactory.CreateScope();
             await scope.ServiceProvider.GetRequiredService<IWowEventCreator>().UpdateAttendeeMessage(raidEvent);
+
+            // After a preview, signups and withdrawals also change the raid and bench announcements.
+            if (raidEvent.WowPreviewDT != null)
+                await scope.ServiceProvider.GetRequiredService<IWowRaidOrchestrator>().RefreshAnnouncements(raidEvent);
         }
 
         private RaidEvent findEvent(Guid eventID)

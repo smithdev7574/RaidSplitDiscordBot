@@ -93,7 +93,11 @@ namespace RaidRobot
                 .AddSingleton<IWowMessageBuilder, WowMessageBuilder>() //Builds the WoW signup message, buttons, attendee list and character form
                 .AddSingleton<IWowSignupService, WowSignupService>() //WoW character and signup rules (singleton so its lock covers every click)
                 .AddSingleton<IWowSignupMonitor, WowSignupMonitor>() //Handles WoW signup button clicks, character picks and forms
-                .AddSingleton<IWowSlashCommandHandler, WowSlashCommandHandler>(); //Registers and runs the WoW slash commands
+                .AddSingleton<IWowSlashCommandHandler, WowSlashCommandHandler>() //Registers and runs the WoW slash commands
+                .AddSingleton<IWowRaidSplitter, WowRaidSplitter>() //Turns WoW signups into full raids and a bench
+                .AddSingleton<IWowRaidEditor, WowRaidEditor>() //Moves and swaps people between WoW raids and the bench
+                .AddSingleton<IWowItemNeeds, WowItemNeeds>() //Adds and removes item needs so the WoW splitter can separate people who want the same item
+                .AddScoped<IWowRaidOrchestrator, WowRaidOrchestrator>(); //Previews, finalizes and cancels WoW events and keeps their announcements current
 
             services = serviceCollection.BuildServiceProvider();
         }

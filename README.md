@@ -39,6 +39,17 @@ Upgraded the Bot to DotNet 10 (LTS), Discord.Net 3.20.2, and the Microsoft.Exten
    - Use !rr CreatePreSplit followed by a name, leader, looter and inviter (they can all be the same person if you want)
    - There are lots of other commands around PreSplits use the !rr HelpPreSplitAdmin command for more information
 
+## WoW Forever
+Set `"Game": "WowForever"` in appsettings.json. WoW raids are a fixed size with minimum tanks and healers, and a player picks their role each time they sign up. Everything is done with buttons and slash commands (admin commands need Manage Server):
+* **/createevent** with a name, raid size and date posts the signup message. Players click Tank, Healer, Melee DPS or Ranged DPS; the first time, the bot asks for their character name and class. Add character registers an alt, and Withdraw backs out. Each person signs up once per event, and changing role or character keeps their place in line.
+* **/setroleminimums** changes an event's minimum tanks and healers (defaults come from the `WowForever` section of appsettings.json).
+* **/previewevent** builds as many full raids as the signups allow and posts one message per raid plus a bench message in the split channel. Seats go by signup order, with the earliest tanks and healers held for the minimums. Everyone else is benched in signup order.
+  * Priority when placing people, strongest first: raid size and minimums, pre-splits, buddies, item needs, then an even spread of tanks, healers, melee and ranged.
+* **/move** and **/swap** adjust the raids and bench (raid 0 is the bench) and warn when a raid is short, overfull or below its minimums.
+* **/finalizeevent** locks signups and changes, **/openevent** unlocks them, and **/cancelevent** removes the event and its messages.
+* **/needsitem** and **/removeitemneed** manage item needs (leave out characters to remove an item for everyone), and **/buddies** and **/presplit** manage buddy groups and pre-splits.
+* Each WoW class has an `EmojiCode` in appsettings.json, shown next to character names. The defaults are hearts in the class colors. To use class icons instead, upload them as custom emojis to your server and use their codes, like `<:warrior:123456789012345678>` (type `\:warrior:` in Discord to see a custom emoji's code).
+
 
 ## Setup
 Register your instance of the bot with discord and an authentication token should be provided the app settings below. (Some Day I will move this to a bit more secure location in the app).  Here is a good [guide](https://discordpy.readthedocs.io/en/stable/discord.html) on setting up your bot.
@@ -62,7 +73,7 @@ The bot uses an appsettings.json file for customizations. Someday I may move the
 * An emoji code for classes is optional, our server uses custom emohis for EQ classes. 
 * WowForever - Only used when Game is `WowForever`; EverQuest guilds can leave it out.
     * DefaultMinTanks / DefaultMinHealers - The minimum tanks and healers each raid needs. Admins can change these per event.
-    * Classes - Each WoW class and the roles (`Tank`, `Healer`, `MeleeDps`, `RangedDps`) a character of that class can sign up as. EmojiCode is optional.
+    * Classes - Each WoW class and the roles (`Tank`, `Healer`, `MeleeDps`, `RangedDps`) a character of that class can sign up as. EmojiCode is optional; without one the class name is shown instead.
 ```
 {
   "Settings":{
