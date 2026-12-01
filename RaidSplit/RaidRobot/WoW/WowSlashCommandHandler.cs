@@ -64,24 +64,31 @@ namespace RaidRobot.WoW
 
         public void Initialize()
         {
-            client.Ready += registerCommands;
+            client.Ready += registerCommandsEverywhere;
+            // Ready only covers servers the bot was already in, so register on servers it joins while running too.
+            client.JoinedGuild += registerCommands;
             client.SlashCommandExecuted += handleCommand;
             client.AutocompleteExecuted += handleAutocomplete;
         }
 
-        private async Task registerCommands()
+        private async Task registerCommandsEverywhere()
         {
-            var commands = WowSlashCommandDefinitions.Build();
             foreach (var guild in client.Guilds)
             {
-                try
-                {
-                    await guild.BulkOverwriteApplicationCommandAsync(commands);
-                }
-                catch (HttpException ex)
-                {
-                    Console.WriteLine($"{DateTime.Now} - Error registering slash commands for {guild.Name}: {ex.Message}");
-                }
+                await registerCommands(guild);
+            }
+        }
+
+        private async Task registerCommands(SocketGuild guild)
+        {
+            try
+            {
+                await guild.BulkOverwriteApplicationCommandAsync(WowSlashCommandDefinitions.Build());
+                Console.WriteLine($"{DateTime.Now} - Registered WoW slash commands for {guild.Name}.");
+            }
+            catch (HttpException ex)
+            {
+                Console.WriteLine($"{DateTime.Now} - Error registering slash commands for {guild.Name}: {ex.Message}");
             }
         }
 
