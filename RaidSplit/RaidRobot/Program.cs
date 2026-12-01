@@ -9,6 +9,7 @@ using RaidRobot.Logic.Interfaces;
 using RaidRobot.Messaging;
 using RaidRobot.Messaging.Interfaces;
 using RaidRobot.Users;
+using RaidRobot.WoW;
 using System;
 using System.Security.Authentication.ExtendedProtection;
 using System.Text;
@@ -42,8 +43,19 @@ namespace RaidRobot
             await client.LoginAsync(TokenType.Bot, config.Settings.Token);
             await client.StartAsync();
 
-            var reactionMonitor = services.GetRequiredService<IReactionMonitor>();
-            reactionMonitor.Initialize(); //Starts the watcher...
+            if (config.Settings.Game == Games.WowForever)
+            {
+                var wowSignupMonitor = services.GetRequiredService<IWowSignupMonitor>();
+                wowSignupMonitor.Initialize(); //WoW signups use buttons instead of reactions...
+
+                var wowSlashCommands = services.GetRequiredService<IWowSlashCommandHandler>();
+                wowSlashCommands.Initialize(); //Registers and runs the WoW slash commands...
+            }
+            else
+            {
+                var reactionMonitor = services.GetRequiredService<IReactionMonitor>();
+                reactionMonitor.Initialize(); //Starts the watcher...
+            }
 
             var messageMonitor = services.GetRequiredService<IMessageMonitor>();
             messageMonitor.Initialize(); //Starts the watcher...
@@ -75,7 +87,13 @@ namespace RaidRobot
                 .AddSingleton<ISplitDataStore, SplitDataStore>() //Wrapper around a JsonFile with all our data so we can pretend its a database
                 .AddScoped<ISplitOrchestrator, SplitOrchestrator>() //Handles Interactions for a given Split
                 .AddScoped<ITextCommunicator, TextCommunicator>() //Wrapper to send messages in discord
-                .AddSingleton<IUploadMonitor, UploadMonitor>(); //Monitors Discord for a file to be posted
+                .AddSingleton<IUploadMonitor, UploadMonitor>() //Monitors Discord for a file to be posted
+                //WoW Forever
+                .AddScoped<IWowEventCreator, WowEventCreator>() //Creates WoW events with a raid size and posts the signup buttons
+                .AddSingleton<IWowMessageBuilder, WowMessageBuilder>() //Builds the WoW signup message, buttons, attendee list and character form
+                .AddSingleton<IWowSignupService, WowSignupService>() //WoW character and signup rules (singleton so its lock covers every click)
+                .AddSingleton<IWowSignupMonitor, WowSignupMonitor>() //Handles WoW signup button clicks, character picks and forms
+                .AddSingleton<IWowSlashCommandHandler, WowSlashCommandHandler>(); //Registers and runs the WoW slash commands
 
             services = serviceCollection.BuildServiceProvider();
         }
