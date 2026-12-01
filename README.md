@@ -53,15 +53,20 @@ When creating an invite link make sure the following permissions are checked.
 ### appsettings.json
 The bot uses an appsettings.json file for customizations. Someday I may move these settings to be per discord guild, but for now its a single configuration. 
 * Settings - A section for generic variables the app needs to function
+    * Game - Which game the bot splits raids for: `EverQuest` (the default if left out) or `WowForever`. WoW Forever support is in progress.
     * The Two Path settings (DataFileDirectoryPath and TempFileDirectoryPath) are settings to tell the bot where to do I/O make sure the bot has access to these directories.
 * RaidTypes - Our guild has multiple raids, a main raids and an alt raids. This configuration lets you set the types of raids and character ranks you want to register for each raid event.
 * The emoji for a character type drives the reactions users will use to register.
 * Character weight helps the split logic when boxes are involved so one box doesn't equal one main
 * Classes - standard everquest classes, the bot tries to split classes evenly.
 * An emoji code for classes is optional, our server uses custom emohis for EQ classes. 
+* WowForever - Only used when Game is `WowForever`; EverQuest guilds can leave it out.
+    * DefaultMinTanks / DefaultMinHealers - The minimum tanks and healers each raid needs. Admins can change these per event.
+    * Classes - Each WoW class and the roles (`Tank`, `Healer`, `MeleeDps`, `RangedDps`) a character of that class can sign up as. EmojiCode is optional.
 ```
 {
   "Settings":{
+    "Game": "EverQuest",
     "Token":__YourTokenHere__,
     "BackupPath":__A Path the Bot can use to backup your data files leave blank if you don't want to backup the data__,
     "MessagePrefix": __The characters to start when sending a message to the bot__",
