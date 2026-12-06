@@ -6,7 +6,7 @@ using System.Linq;
 namespace RaidRobot.WoW
 {
     /// <summary>
-    /// The outcome of splitting a WoW Forever event: the full raids, who is benched, and a note explaining any shortfall.
+    /// The outcome of splitting a WoW Forever event: the full and partial raids, anyone benched because the minimums can't fit a raid, and a note saying what each partial raid is short.
     /// </summary>
     public class WowSplitResult
     {

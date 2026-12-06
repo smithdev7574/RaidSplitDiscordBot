@@ -68,7 +68,7 @@ namespace RaidRobot.WoW
             splitDataStore.SaveChanges();
             await refreshPanel(raidEvent);
 
-            var message = $"{result.Message} {result.Bench.Count} on the bench.";
+            var message = result.Message + benchNote(result);
             if (wasPreviewed)
                 message += " This replaced the earlier preview, including any moves or swaps.";
 
@@ -179,7 +179,7 @@ namespace RaidRobot.WoW
 
             var request = buildRequest(raidEvent);
             var result = splitter.Split(request);
-            lines.Add($"A split of the current signups would give: {result.Message} {result.Bench.Count} on the bench.");
+            lines.Add($"A split of the current signups would give: {result.Message}{benchNote(result)}");
 
             var preSplitsUsed = request.PreSplits.OrderBy(x => x.Name).Take(result.Raids.Count).ToList();
             if (request.PreSplits.Count > preSplitsUsed.Count)
@@ -194,6 +194,12 @@ namespace RaidRobot.WoW
             }
 
             return lines;
+        }
+
+        // The splitter only benches people when the minimums can't fit in a raid at all.
+        private string benchNote(WowSplitResult result)
+        {
+            return result.Bench.Any() ? $" {result.Bench.Count} on the bench." : "";
         }
 
         private WowSplitRequest buildRequest(RaidEvent raidEvent)
