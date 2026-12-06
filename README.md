@@ -30,7 +30,7 @@ What's new for WoW Forever:
 * **Slash commands.** Every WoW admin button also has a slash command, with autocomplete for event, character, item and pre-split names, for admins who'd rather type. The `!rr` commands stay EverQuest only, and `!rr CreateEvent` on a WoW server points you to the Raid Manager post or `/createevent`.
 * **One message per raid.** Previews post a copy of each raid and the bench in the admin channel only. Finalizing posts them for everyone in the split channel. They update in place after every move, swap, signup or withdrawal. Raids that are short, overfull or under their minimums are flagged with a warning.
 * **Changes after finalizing.** Finalizing locks signups, but admins can still move, swap and bench people, so a bench player can be swapped in mid-raid.
-* **Spec icons.** On startup the bot uploads the PNGs in its Images folder as its own emojis, so every server sees the spec icons next to names and in the spec picker. Without an image, classes fall back to hearts in each class's color and roles use 🛡️ Tank, 🩹 Healer, ⚔️ Melee DPS and 🏹 Ranged DPS.
+* **Spec and role icons.** The bot comes with its own icon set: a badge in the class color for every spec, plus shield, green plus, crossed swords and bow for the roles. On startup it uploads them as its own emojis, so every server sees them next to names, on role headings and in the spec picker. If an icon is missing, classes fall back to hearts in each class's color and roles to 🛡️ 🩹 ⚔️ 🏹.
 * **Tests.** A new `RaidRobot.Tests` project (xUnit v3) covers the WoW splitter, signups, raid edits, item needs and Discord's message and command limits.
 
 ## Usage (EverQuest)
@@ -116,7 +116,7 @@ When the bot starts, it posts a **Raid Manager** post in the admin channel and p
 - Class and Role Emojis
   - Each WoW class has an `EmojiCode` in appsettings.json, shown next to character names. The defaults are hearts in the class colors: 🧡 Druid, 💚 Hunter, 🩵 Mage, 🩷 Paladin, 🤍 Priest, 💛 Rogue, 💙 Shaman, 💜 Warlock, 🤎 Warrior.
   - Spec, class and role icons come from the PNGs in the `Images` folder next to the bot (see `RaidSplit/RaidRobot/Images/README.md` for the file names). On startup the bot uploads any it doesn't have yet as application emojis, which work in every server, so there's nothing to set up in the Developer Portal. A spec icon replaces the class emoji next to that character.
-  - The icons are game artwork, so they aren't in the repo. Copy them into the published bot's `Images` folder, or point `WowForever:ImagesFolder` at a folder of your own.
+  - The included icons were drawn for this project and are free to share with the bot. To use your own, replace a PNG with one of the same name, or point `WowForever:ImagesFolder` at a folder of your own. The SVG sources are in `Images/Source`.
   - You can still put a custom emoji code in `EmojiCode`, like `<:warrior:123456789012345678>`. Without an emoji or image, the class name is shown instead.
 
 
@@ -130,6 +130,13 @@ When creating an invite link make sure the following permissions are checked.
 ![image](https://user-images.githubusercontent.com/118477422/202589449-483464fe-8c3a-455d-b6a8-9885078a61ec.png)
 
 For WoW Forever, the bot registers its slash commands on each server when it connects, so they show up a few seconds after it starts. If they never appear, invite the bot again with the `applications.commands` scope checked along with `bot`.
+
+### Downloading a Windows build
+Each [GitHub release](https://github.com/smithdev7574/RaidSplitDiscordBot/releases) has a `RaidRobot-<version>-win-x64.zip`. It includes .NET, so nothing else needs installing. Unzip it, fill in `appsettings.json` (see below), and run `RaidRobot.exe`.
+
+When updating an existing bot, copy the new files over the old ones but keep your own `appsettings.json` and data folder. If the release notes mention new settings, add them to your `appsettings.json` by hand.
+
+The zip includes the spec and role icons. See `Images/README.md` in the zip to swap in your own.
 
 
 ### appsettings.json
@@ -361,3 +368,6 @@ The tests are in `RaidSplit/RaidRobot.Tests` and use xUnit v3. Run them from Vis
 dotnet test --solution RaidSplit/RaidSplit.sln
 ```
 The `global.json` in the repository folder tells the .NET 10 SDK to run them with Microsoft.Testing.Platform, which xUnit v3 needs.
+
+## Making a Release
+Publish a release on GitHub (Releases, Draft a new release, pick or create a tag such as `v2.0.0`, then Publish release). The Release workflow runs the tests, builds the self-contained Windows bot and attaches the zip to the release a few minutes later. If the tests fail, no zip is attached; fix the problem and re-run the workflow from the Actions tab.

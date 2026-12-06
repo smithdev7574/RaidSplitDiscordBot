@@ -92,7 +92,7 @@ namespace RaidRobot.WoW
 
             foreach (var character in characters)
             {
-                menu.AddOption(character.CharacterName, character.CharacterName, character.ClassName, WowEmotes.Parse(botEmojis.ForClass(character.ClassName)));
+                menu.AddOption(character.CharacterName, character.CharacterName, character.ClassName);
             }
 
             return new ComponentBuilder().WithSelectMenu(menu);

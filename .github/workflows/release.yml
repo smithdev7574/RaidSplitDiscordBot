@@ -1,0 +1,46 @@
+name: Release
+
+# Publishing a GitHub release builds the Windows bot and attaches it to the release as a zip.
+on:
+  release:
+    types: [ published ]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Test
+        run: dotnet test --solution RaidSplit/RaidSplit.sln --configuration Release
+
+      # Self-contained so it runs without installing .NET. Not single-file: the bot finds its data folder from the exe's location.
+      - name: Publish
+        run: >
+          dotnet publish RaidSplit/RaidRobot/RaidRobot.csproj
+          --configuration Release
+          --runtime win-x64
+          --self-contained
+          --output publish/RaidRobot
+
+      # The build copies the icons; this adds the instructions for swapping in your own.
+      - name: Add the Images instructions
+        run: |
+          mkdir -p publish/RaidRobot/Images
+          cp RaidSplit/RaidRobot/Images/README.md publish/RaidRobot/Images/
+
+      - name: Zip
+        working-directory: publish
+        run: zip -r "RaidRobot-${{ github.event.release.tag_name }}-win-x64.zip" RaidRobot
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" "publish/RaidRobot-${{ github.event.release.tag_name }}-win-x64.zip" --repo "${{ github.repository }}"
