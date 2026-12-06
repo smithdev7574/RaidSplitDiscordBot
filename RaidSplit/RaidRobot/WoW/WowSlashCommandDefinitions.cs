@@ -20,7 +20,8 @@ namespace RaidRobot.WoW
                     .AddOption(DATE_ARGUMENT, ApplicationCommandOptionType.String, "When the raid starts, for example 12/5/26 8:00 PM.", isRequired: true)
                     .Build(),
 
-                eventCommand(SET_ROLE_MINIMUMS_COMMAND, "Changes the minimum tanks and healers each raid needs for an event.")
+                eventCommand(SET_RAID_SETTINGS_COMMAND, "Changes the raid size and the minimum tanks and healers per raid for an event.")
+                    .AddOption(numberOption(RAID_SIZE_ARGUMENT, "How many people are in each raid.", 1))
                     .AddOption(numberOption(TANKS_ARGUMENT, "Minimum tanks per raid.", 0))
                     .AddOption(numberOption(HEALERS_ARGUMENT, "Minimum healers per raid.", 0))
                     .Build(),

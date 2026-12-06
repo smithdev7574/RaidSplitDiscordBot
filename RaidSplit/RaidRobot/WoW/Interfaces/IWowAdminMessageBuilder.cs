@@ -17,7 +17,7 @@ namespace RaidRobot.WoW
         ComponentBuilder BuildSwapRaidPicker(RaidEvent raidEvent, int fromRaidNumber, string firstCharacterName, List<(int RaidNumber, int Count)> raids);
         ComponentBuilder BuildRolePicker(RaidEvent raidEvent, string step, int raidNumber, string firstCharacterName, List<WowAdminCandidate> candidates);
         ComponentBuilder BuildCharacterPicker(RaidEvent raidEvent, string step, int raidNumber, string firstCharacterName, List<WowAdminCandidate> candidates);
-        Modal BuildMinimumsForm(RaidEvent raidEvent);
+        Modal BuildRaidSettingsForm(RaidEvent raidEvent);
         Modal BuildItemNeedForm(RaidEvent raidEvent, bool isRemoving);
         ComponentBuilder BuildBuddiesButtons();
         ComponentBuilder BuildPreSplitButtons();

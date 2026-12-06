@@ -11,6 +11,6 @@ namespace RaidRobot.WoW
         (bool WasSuccessful, string Message) AddCharacter(ulong userID, string characterName, string className);
         (bool WasSuccessful, string Message) SignUp(RaidEvent raidEvent, ulong userID, string characterName, string specName);
         (bool WasSuccessful, string Message) Withdraw(RaidEvent raidEvent, ulong userID);
-        (bool WasSuccessful, string Message) SetRoleMinimums(RaidEvent raidEvent, int minTanks, int minHealers);
+        (bool WasSuccessful, string Message) SetRaidSettings(RaidEvent raidEvent, int raidSize, int minTanks, int minHealers);
     }
 }

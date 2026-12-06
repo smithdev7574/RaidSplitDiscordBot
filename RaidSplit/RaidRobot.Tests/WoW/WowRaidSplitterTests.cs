@@ -74,6 +74,21 @@ namespace RaidRobot.Tests.WoW
         }
 
         [Fact]
+        public void SameSignups_AtHalfTheSize_MakeTwiceTheRaids()
+        {
+            var signups = signupsInOrder(T, T, H, H, T, T, H, H, M, M, M, M, M, M, R, R, R, R, R, R, M, M, R, R, M);
+
+            var asTwenty = split(signups, 20, 2, 2);
+            var asTen = split(signups, 10, 2, 2);
+
+            Assert.Single(asTwenty.Raids);
+            Assert.Equal(5, asTwenty.Bench.Count);
+            Assert.Equal(2, asTen.Raids.Count);
+            Assert.All(asTen.Raids, x => Assert.Equal(10, x.Members.Count));
+            Assert.Equal(signups.Skip(20), asTen.Bench);
+        }
+
+        [Fact]
         public void LateSignups_AreBenchedInSignupOrder()
         {
             var signups = signupsInOrder(T, T, H, H, M, M, M, R, R, R, M, R);

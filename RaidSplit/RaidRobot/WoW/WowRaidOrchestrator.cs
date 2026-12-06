@@ -6,6 +6,7 @@ using RaidRobot.Messaging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
 
 namespace RaidRobot.WoW
@@ -84,18 +85,24 @@ namespace RaidRobot.WoW
             return await saveAndRefreshIfSuccessful(raidEvent, raidEditor.Swap(raidEvent, firstCharacterName, secondCharacterName));
         }
 
-        public async Task<(bool WasSuccessful, string Message)> SetRoleMinimums(RaidEvent raidEvent, int minTanks, int minHealers)
+        public async Task<(bool WasSuccessful, string Message)> SetRaidSettings(RaidEvent raidEvent, int raidSize, int minTanks, int minHealers)
         {
-            var result = signupService.SetRoleMinimums(raidEvent, minTanks, minHealers);
+            var result = signupService.SetRaidSettings(raidEvent, raidSize, minTanks, minHealers);
             if (!result.WasSuccessful)
                 return result;
 
+            await eventCreator.UpdateRegistrationMessage(raidEvent);
             await eventCreator.UpdateAttendeeMessage(raidEvent);
             await RefreshAnnouncements(raidEvent);
-            if (raidEvent.WowPreviewDT != null && raidEvent.FinalizedDT == null)
-                return (true, $"{result.Message} Re-split the raids to use them.");
 
-            return result;
+            var message = new StringBuilder(result.Message);
+            foreach (var line in describeNextSplit(raidEvent))
+                message.Append($" {line}");
+
+            if (raidEvent.WowPreviewDT != null)
+                message.Append(" Re-split the raids to use the new settings.");
+
+            return (true, message.ToString());
         }
 
         public async Task<(bool WasSuccessful, string Message)> Finalize(RaidEvent raidEvent)
@@ -161,6 +168,32 @@ namespace RaidRobot.WoW
             await updateIfPosted(raidEvent, raidEvent.WowBenchAdminMessage, string.Empty, bench);
 
             await refreshPanel(raidEvent);
+        }
+
+        // A new raid size changes how many raids form, so admins see the outcome and any pre-splits it affects before they re-split.
+        private List<string> describeNextSplit(RaidEvent raidEvent)
+        {
+            var lines = new List<string>();
+            if (!raidEvent.WowSignups.Any())
+                return lines;
+
+            var request = buildRequest(raidEvent);
+            var result = splitter.Split(request);
+            lines.Add($"A split of the current signups would give: {result.Message} {result.Bench.Count} on the bench.");
+
+            var preSplitsUsed = request.PreSplits.OrderBy(x => x.Name).Take(result.Raids.Count).ToList();
+            if (request.PreSplits.Count > preSplitsUsed.Count)
+                lines.Add($"Only {preSplitsUsed.Count} of the {request.PreSplits.Count} pre-splits are used, one per raid in name order.");
+
+            var signedUpNames = request.Signups.Select(x => x.CharacterName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var preSplit in preSplitsUsed)
+            {
+                var signedUpCount = preSplit.Characters.Count(signedUpNames.Contains);
+                if (signedUpCount > request.RaidSize)
+                    lines.Add($"Pre-split {preSplit.Name} has {signedUpCount} signed-up characters, more than a raid of {request.RaidSize} holds.");
+            }
+
+            return lines;
         }
 
         private WowSplitRequest buildRequest(RaidEvent raidEvent)

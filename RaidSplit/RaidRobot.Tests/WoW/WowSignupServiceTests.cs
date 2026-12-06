@@ -193,12 +193,35 @@ namespace RaidRobot.Tests.WoW
         }
 
         [Theory]
-        [InlineData(15, 10, false)]
-        [InlineData(-1, 2, false)]
-        [InlineData(3, 5, true)]
-        public void SetRoleMinimums_MustFitTheRaid(int tanks, int healers, bool shouldSucceed)
+        [InlineData(20, 15, 10, false)]
+        [InlineData(20, -1, 2, false)]
+        [InlineData(20, 3, 5, true)]
+        [InlineData(10, 2, 2, true)]
+        [InlineData(10, 6, 5, false)]
+        [InlineData(0, 0, 0, false)]
+        [InlineData(41, 2, 2, false)]
+        public void SetRaidSettings_MinimumsMustFitTheNewSize(int raidSize, int tanks, int healers, bool shouldSucceed)
         {
-            Assert.Equal(shouldSucceed, service.SetRoleMinimums(raidEvent, tanks, healers).WasSuccessful);
+            Assert.Equal(shouldSucceed, service.SetRaidSettings(raidEvent, raidSize, tanks, healers).WasSuccessful);
+        }
+
+        [Fact]
+        public void SetRaidSettings_ChangesTheSizeAndMinimums()
+        {
+            service.SetRaidSettings(raidEvent, 10, 1, 3);
+
+            Assert.Equal(10, raidEvent.RaidSize);
+            Assert.Equal(1, raidEvent.MinTanks);
+            Assert.Equal(3, raidEvent.MinHealers);
+        }
+
+        [Fact]
+        public void SetRaidSettings_RefusesAFinalizedEvent()
+        {
+            raidEvent.FinalizedDT = DateTime.Now;
+
+            Assert.False(service.SetRaidSettings(raidEvent, 10, 2, 2).WasSuccessful);
+            Assert.Equal(20, raidEvent.RaidSize);
         }
     }
 }

@@ -107,6 +107,15 @@ namespace RaidRobot.WoW
                 .ToList();
         }
 
+        public async Task UpdateRegistrationMessage(RaidEvent raidEvent)
+        {
+            if (!raidEvent.Messages.TryGetValue(MessageContexts.RegistrationMessage, out var registrationMessage))
+                return;
+
+            await textCommunicator.UpdateMessage(raidEvent.GuildID, registrationMessage.ChannelID, registrationMessage.MessageID,
+                messageBuilder.BuildRegistrationMessage(raidEvent), messageBuilder.BuildRegistrationButtons(raidEvent));
+        }
+
         public async Task UpdateAttendeeMessage(RaidEvent raidEvent)
         {
             if (!raidEvent.Messages.TryGetValue(MessageContexts.AttendeeMessage, out var attendeeMessage))
