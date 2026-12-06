@@ -22,6 +22,12 @@ namespace RaidRobot.Infrastructure
                     return;
                 }
 
+                if (config.Settings.Game == Games.WowForever)
+                {
+                    await ReplyAsync($"For WoW Forever press Create event on the Raid Manager post in #{config.Settings.AdminChannel}, or use /{WoW.WowSlashCommandHandler.CREATE_EVENT_COMMAND}.");
+                    return;
+                }
+
                 if (!DateTime.TryParse(eventDate, out var eventTime))
                 {
                     await ReplyAsync("Event Date must be a valid date mm/dd/yy hh:mm...");

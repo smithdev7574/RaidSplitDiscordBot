@@ -18,7 +18,7 @@ namespace RaidRobot.Messaging
             this.client = client;
         }
 
-        public async Task<RestUserMessage> SendMessage(ulong guildID, ulong channelID, string message)
+        public async Task<RestUserMessage> SendMessage(ulong guildID, ulong channelID, string message, ComponentBuilder componentBuilder = null, Embed embed = null)
         {
             var guild = client.GetGuild(guildID);
             var channel = guild?.GetTextChannel(channelID);
@@ -26,11 +26,11 @@ namespace RaidRobot.Messaging
             if (channel == null)
                 throw new Exception($"Could not locate channel id {channelID} in guild {guildID}");
 
-            var returnMessage = await channel.SendMessageAsync(message);
+            var returnMessage = await channel.SendMessageAsync(message, embed: embed, components: componentBuilder?.Build());
             return returnMessage;
         }
 
-        public async Task<RestUserMessage> SendMessageByChannelName(ulong guildID, string channelName, string message, ComponentBuilder componentBuilder = null)
+        public async Task<RestUserMessage> SendMessageByChannelName(ulong guildID, string channelName, string message, ComponentBuilder componentBuilder = null, Embed embed = null)
         {
             var guild = client.GetGuild(guildID);
             var channel = guild.TextChannels.FirstOrDefault(x => x.Name == channelName);
@@ -43,14 +43,14 @@ namespace RaidRobot.Messaging
             if (componentBuilder != null)
                 try
                 {
-                    returnMessage = await channel.SendMessageAsync(message, components: componentBuilder.Build());
+                    returnMessage = await channel.SendMessageAsync(message, embed: embed, components: componentBuilder.Build());
                 }
                 catch(Exception ex)
                 {
-                    returnMessage = await channel.SendMessageAsync(message);
+                    returnMessage = await channel.SendMessageAsync(message, embed: embed);
                 }
             else
-                returnMessage = await channel.SendMessageAsync(message);
+                returnMessage = await channel.SendMessageAsync(message, embed: embed);
 
             return returnMessage;
         }
@@ -87,7 +87,8 @@ namespace RaidRobot.Messaging
                 await message.DeleteAsync();
         }
 
-        public async Task UpdateMessage(ulong guildID, ulong channelID, ulong messageID, string content)
+        // Leaving components null keeps the message's current buttons.
+        public async Task UpdateMessage(ulong guildID, ulong channelID, ulong messageID, string content, ComponentBuilder components = null, Embed embed = null)
         {
             var guild = client.GetGuild(guildID);
             var channel = guild?.GetTextChannel(channelID);
@@ -97,6 +98,10 @@ namespace RaidRobot.Messaging
                 await channel.ModifyMessageAsync(messageID, msg =>
                 {
                     msg.Content = content;
+                    if (components != null)
+                        msg.Components = components.Build();
+                    if (embed != null)
+                        msg.Embed = embed;
                 });
             }
         }

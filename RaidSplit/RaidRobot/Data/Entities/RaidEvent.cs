@@ -33,6 +33,17 @@ namespace RaidRobot.Data.Entities
 
         public Dictionary<DateTime, Dictionary<int, Split>> SplitHistory { get; set; } = new Dictionary<DateTime, Dictionary<int, Split>>();
 
+        // WoW Forever only. EverQuest events leave these empty and use RaidType instead.
+        public int RaidSize { get; set; }
+        public int MinTanks { get; set; }
+        public int MinHealers { get; set; }
+        public Dictionary<ulong, WowSignup> WowSignups { get; set; } = new Dictionary<ulong, WowSignup>();
+        public DateTime? WowPreviewDT { get; set; }
+        public List<WowRaidAssignment> WowRaids { get; set; } = new List<WowRaidAssignment>();
+        public List<ulong> WowBench { get; set; } = new List<ulong>();
+        public MessageDetail WowBenchMessage { get; set; }
+        public MessageDetail WowBenchAdminMessage { get; set; }
+
 
         public override string ToString()
         {

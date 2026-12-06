@@ -19,7 +19,8 @@ namespace RaidRobot
         LateAnnouncement = 9,
         EveryoneRegistrationMessage = 10,
         RegistrationMessage = 11,
-        AttendeeMessage = 12
+        AttendeeMessage = 12,
+        AdminPanelMessage = 13
     }
 
     public enum UnknownMessageTypes
@@ -33,6 +34,20 @@ namespace RaidRobot
         Leader = 1,
         Looter = 2,
         Inviter = 3,
+    }
+
+    public enum Games
+    {
+        EverQuest = 1,
+        WowForever = 2,
+    }
+
+    public enum RaidRoles
+    {
+        Tank = 1,
+        Healer = 2,
+        MeleeDps = 3,
+        RangedDps = 4,
     }
 
 }
