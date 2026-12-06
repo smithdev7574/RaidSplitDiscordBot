@@ -1,22 +1,27 @@
 # WoW Forever Icons
 
-Put PNG files here and the bot will upload them as its own Discord emojis. Each file's name becomes the emoji's name.
+The bot uploads the PNG files here as its own Discord emojis. Each file's name becomes the emoji's name.
 Only `.png` files are used. On startup the bot uploads any it doesn't have yet. To replace an icon, delete that emoji from your application's Emojis tab in the Discord Developer Portal, then restart the bot.
+
+The bot comes with a full set: the 4 role icons and an icon for every spec, drawn for this project and free to share with the bot. Swap in your own by replacing a file with one of the same name.
+
+## Editing the included icons
+Each icon's source is an SVG in the `Source` folder. Edit it in any vector editor or text editor, then export it as a 128x128 PNG with a transparent background, named the same, into this folder. Each spec icon is a badge in the class color with a white symbol; role icons have no badge.
 
 ## Rules
 - Lowercase letters, numbers and underscores only. Discord emoji names can't have hyphens or spaces.
 - Under 256 KB each. 128x128 looks best.
 - Specs with two words drop the space: `hunter_beastmastery.png`.
 
-## Roles (optional)
-Without these, the standard 🛡️ 🩹 ⚔️ 🏹 emojis are used.
+## Roles
+Shield, green plus, crossed swords and bow. If a file is removed, the standard 🛡️ 🩹 ⚔️ 🏹 emoji is used instead.
 - role_tank.png
 - role_healer.png
 - role_meleedps.png
 - role_rangeddps.png
 
-## Classes (optional)
-Only used where no spec is known yet: the character picker and signups without a spec. Without these, the heart emojis in appsettings.json are used.
+## Classes (optional, not included)
+Only used on the roster for a signup whose spec has no icon, which doesn't happen with the full spec set. Without these, the heart emojis in appsettings.json are used.
 - druid.png
 - hunter.png
 - mage.png

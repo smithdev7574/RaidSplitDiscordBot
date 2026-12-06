@@ -348,7 +348,3 @@ MigrationBackup/
 
 # Ionide (cross platform F# VS Code tools) working folder
 .ionide/
-
-# WoW icon art is game artwork; keep it local instead of publishing it on GitHub
-RaidSplit/RaidRobot/Images/*
-!RaidSplit/RaidRobot/Images/README.md
