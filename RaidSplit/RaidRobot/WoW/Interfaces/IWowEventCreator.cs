@@ -12,6 +12,7 @@ namespace RaidRobot.WoW
         Task<(bool WasSuccessful, string Message)> CreateEvent(SocketGuild guild, IGuildUser user, string eventName, string dateText, int raidSize);
         List<RaidEvent> GetActiveEvents(ulong guildID);
         RaidEvent FindActiveEvent(ulong guildID, string eventName);
+        Task UpdateRegistrationMessage(RaidEvent raidEvent);
         Task UpdateAttendeeMessage(RaidEvent raidEvent);
     }
 }

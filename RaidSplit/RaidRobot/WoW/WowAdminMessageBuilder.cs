@@ -84,7 +84,7 @@ namespace RaidRobot.WoW
             else
             {
                 sb.AppendLine("**Step 1 of 3: Signups are open.**");
-                sb.AppendLine("When signups are in, press **Preview raids**. Change the minimums or add item needs first if you need to.");
+                sb.AppendLine("When signups are in, press **Preview raids**. Change the raid settings or add item needs first if you need to.");
             }
 
             return sb.ToString();
@@ -97,7 +97,7 @@ namespace RaidRobot.WoW
             var eventID = raidEvent.EventID;
 
             return new ComponentBuilder()
-                .WithButton("Set minimums", WowAdminComponentID.Build(WowAdminComponentID.ACTION_MINIMUMS, eventID), ButtonStyle.Secondary, row: 0)
+                .WithButton("Raid settings", WowAdminComponentID.Build(WowAdminComponentID.ACTION_RAID_SETTINGS, eventID), ButtonStyle.Secondary, row: 0)
                 .WithButton("Add item need", WowAdminComponentID.Build(WowAdminComponentID.ACTION_ADD_ITEM_NEED, eventID), ButtonStyle.Secondary, row: 0)
                 .WithButton("Remove item need", WowAdminComponentID.Build(WowAdminComponentID.ACTION_REMOVE_ITEM_NEED, eventID), ButtonStyle.Secondary, row: 0)
                 .WithButton(isPreviewed ? "Re-split" : "Preview raids", WowAdminComponentID.Build(WowAdminComponentID.ACTION_PREVIEW, eventID), ButtonStyle.Primary,
@@ -199,13 +199,14 @@ namespace RaidRobot.WoW
             return new ComponentBuilder().WithSelectMenu(menu);
         }
 
-        public Modal BuildMinimumsForm(RaidEvent raidEvent)
+        public Modal BuildRaidSettingsForm(RaidEvent raidEvent)
         {
             return new ModalBuilder()
-                .WithTitle("Role minimums per raid")
-                .WithCustomId(WowAdminComponentID.Build(WowAdminComponentID.ACTION_MINIMUMS, raidEvent.EventID))
-                .AddTextInput("Tanks", TANKS_INPUT_ID, TextInputStyle.Short, null, 1, 2, true, raidEvent.MinTanks.ToString())
-                .AddTextInput("Healers", HEALERS_INPUT_ID, TextInputStyle.Short, null, 1, 2, true, raidEvent.MinHealers.ToString())
+                .WithTitle("Raid settings")
+                .WithCustomId(WowAdminComponentID.Build(WowAdminComponentID.ACTION_RAID_SETTINGS, raidEvent.EventID))
+                .AddTextInput("Raid size", RAID_SIZE_INPUT_ID, TextInputStyle.Short, null, 1, 2, true, raidEvent.RaidSize.ToString())
+                .AddTextInput("Minimum tanks", TANKS_INPUT_ID, TextInputStyle.Short, null, 1, 2, true, raidEvent.MinTanks.ToString())
+                .AddTextInput("Minimum healers", HEALERS_INPUT_ID, TextInputStyle.Short, null, 1, 2, true, raidEvent.MinHealers.ToString())
                 .Build();
         }
 

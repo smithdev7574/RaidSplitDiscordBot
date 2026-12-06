@@ -19,7 +19,7 @@ namespace RaidRobot.WoW
     public class WowSlashCommandHandler : IWowSlashCommandHandler
     {
         public const string CREATE_EVENT_COMMAND = "createevent";
-        public const string SET_ROLE_MINIMUMS_COMMAND = "setroleminimums";
+        public const string SET_RAID_SETTINGS_COMMAND = "setraidsettings";
         public const string PREVIEW_EVENT_COMMAND = "previewevent";
         public const string MOVE_COMMAND = "move";
         public const string SWAP_COMMAND = "swap";
@@ -138,7 +138,7 @@ namespace RaidRobot.WoW
             var itemNeeds = scope.ServiceProvider.GetRequiredService<IWowItemNeeds>();
             return command.Data.Name switch
             {
-                SET_ROLE_MINIMUMS_COMMAND => await orchestrator.SetRoleMinimums(raidEvent, getNumber(command, TANKS_ARGUMENT), getNumber(command, HEALERS_ARGUMENT)),
+                SET_RAID_SETTINGS_COMMAND => await orchestrator.SetRaidSettings(raidEvent, getNumber(command, RAID_SIZE_ARGUMENT), getNumber(command, TANKS_ARGUMENT), getNumber(command, HEALERS_ARGUMENT)),
                 PREVIEW_EVENT_COMMAND => await orchestrator.Preview(raidEvent),
                 MOVE_COMMAND => await orchestrator.Move(raidEvent, getOption(command, CHARACTER_ARGUMENT), getNumber(command, RAID_ARGUMENT)),
                 SWAP_COMMAND => await orchestrator.Swap(raidEvent, getOption(command, CHARACTER_ARGUMENT), getOption(command, OTHER_CHARACTER_ARGUMENT)),

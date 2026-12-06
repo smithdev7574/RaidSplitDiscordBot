@@ -217,7 +217,7 @@ namespace RaidRobot.Tests.WoW
         public void EventForms_AreValid()
         {
             builder.BuildCreateEventForm();
-            builder.BuildMinimumsForm(raidEvent);
+            builder.BuildRaidSettingsForm(raidEvent);
             builder.BuildItemNeedForm(raidEvent, false);
             builder.BuildItemNeedForm(raidEvent, true);
             builder.BuildConfirmButton(WowAdminComponentID.ACTION_CONFIRM_CANCEL, raidEvent, "Yes, cancel it").Build();

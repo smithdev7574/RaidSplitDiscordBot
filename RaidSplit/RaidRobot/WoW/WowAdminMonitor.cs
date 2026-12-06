@@ -157,8 +157,8 @@ namespace RaidRobot.WoW
             var orchestrator = scope.ServiceProvider.GetRequiredService<IWowRaidOrchestrator>();
             switch (componentID.Action)
             {
-                case WowAdminComponentID.ACTION_MINIMUMS:
-                    await component.RespondWithModalAsync(adminMessageBuilder.BuildMinimumsForm(raidEvent));
+                case WowAdminComponentID.ACTION_RAID_SETTINGS:
+                    await component.RespondWithModalAsync(adminMessageBuilder.BuildRaidSettingsForm(raidEvent));
                     break;
                 case WowAdminComponentID.ACTION_ADD_ITEM_NEED:
                     await component.RespondWithModalAsync(adminMessageBuilder.BuildItemNeedForm(raidEvent, false));
@@ -370,7 +370,7 @@ namespace RaidRobot.WoW
             var itemNeeds = scope.ServiceProvider.GetRequiredService<IWowItemNeeds>();
             return componentID.Action switch
             {
-                WowAdminComponentID.ACTION_MINIMUMS => await setMinimums(modal, raidEvent, scope),
+                WowAdminComponentID.ACTION_RAID_SETTINGS => await setRaidSettings(modal, raidEvent, scope),
                 WowAdminComponentID.ACTION_ADD_ITEM_NEED => itemNeeds.Add(raidEvent, item, characters),
                 WowAdminComponentID.ACTION_REMOVE_ITEM_NEED => itemNeeds.Remove(raidEvent, item, string.IsNullOrWhiteSpace(characters) ? null : characters),
                 _ => (false, "I don't know that form."),
@@ -391,13 +391,14 @@ namespace RaidRobot.WoW
                 formValue(modal, WowAdminMessageBuilder.NAME_INPUT_ID), formValue(modal, WowAdminMessageBuilder.DATE_INPUT_ID), raidSize);
         }
 
-        private async Task<(bool WasSuccessful, string Message)> setMinimums(SocketModal modal, RaidEvent raidEvent, IServiceScope scope)
+        private async Task<(bool WasSuccessful, string Message)> setRaidSettings(SocketModal modal, RaidEvent raidEvent, IServiceScope scope)
         {
-            if (!int.TryParse(formValue(modal, WowAdminMessageBuilder.TANKS_INPUT_ID), out var tanks)
+            if (!int.TryParse(formValue(modal, WowAdminMessageBuilder.RAID_SIZE_INPUT_ID), out var raidSize)
+                || !int.TryParse(formValue(modal, WowAdminMessageBuilder.TANKS_INPUT_ID), out var tanks)
                 || !int.TryParse(formValue(modal, WowAdminMessageBuilder.HEALERS_INPUT_ID), out var healers))
-                return (false, "Tanks and healers must be numbers.");
+                return (false, "Raid size, tanks and healers must be numbers.");
 
-            return await scope.ServiceProvider.GetRequiredService<IWowRaidOrchestrator>().SetRoleMinimums(raidEvent, tanks, healers);
+            return await scope.ServiceProvider.GetRequiredService<IWowRaidOrchestrator>().SetRaidSettings(raidEvent, raidSize, tanks, healers);
         }
 
         private string formValue(SocketModal modal, string inputID)

@@ -22,7 +22,8 @@ namespace RaidRobot.WoW
         public const string ACTION_REMOVE_FROM_PRESPLIT = "RemPreSplit";
 
         // Event control panel
-        public const string ACTION_MINIMUMS = "Minimums";
+        // The ID stays "Minimums" so control panels posted before raid size was added keep working.
+        public const string ACTION_RAID_SETTINGS = "Minimums";
         public const string ACTION_ADD_ITEM_NEED = "AddItem";
         public const string ACTION_REMOVE_ITEM_NEED = "RemoveItem";
         public const string ACTION_PREVIEW = "Preview";

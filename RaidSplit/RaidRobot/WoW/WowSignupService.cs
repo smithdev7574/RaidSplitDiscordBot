@@ -139,22 +139,30 @@ namespace RaidRobot.WoW
             }
         }
 
-        public (bool WasSuccessful, string Message) SetRoleMinimums(RaidEvent raidEvent, int minTanks, int minHealers)
+        public (bool WasSuccessful, string Message) SetRaidSettings(RaidEvent raidEvent, int raidSize, int minTanks, int minHealers)
         {
+            // Finalized raids are posted for everyone, so their size and minimums must match the posts until an admin reopens the event.
+            if (raidEvent.FinalizedDT != null)
+                return (false, $"{raidEvent.EventName} is finalized. Reopen it before changing its raid settings.");
+
+            if (raidSize < 1 || raidSize > Constants.MAX_RAID_SIZE)
+                return (false, $"Raid size must be between 1 and {Constants.MAX_RAID_SIZE}.");
+
             if (minTanks < 0 || minHealers < 0)
                 return (false, "Minimums can't be negative.");
 
-            if (minTanks + minHealers > raidEvent.RaidSize)
-                return (false, $"{minTanks} tanks and {minHealers} healers won't fit in a raid of {raidEvent.RaidSize}.");
+            if (minTanks + minHealers > raidSize)
+                return (false, $"{minTanks} tanks and {minHealers} healers won't fit in a raid of {raidSize}.");
 
             lock (raidEvent)
             {
+                raidEvent.RaidSize = raidSize;
                 raidEvent.MinTanks = minTanks;
                 raidEvent.MinHealers = minHealers;
                 splitDataStore.SaveChanges();
             }
 
-            return (true, $"{raidEvent.EventName} now needs at least {minTanks} tanks and {minHealers} healers per raid.");
+            return (true, $"{raidEvent.EventName} now has raids of {raidSize}, with at least {minTanks} tanks and {minHealers} healers each.");
         }
 
         private (bool WasSuccessful, string Message) checkEventIsOpen(RaidEvent raidEvent)

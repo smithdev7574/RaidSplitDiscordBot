@@ -71,7 +71,7 @@ When the bot starts, it posts a **Raid Manager** post in the admin channel and p
 1. Create Your Event
    - Press **Create event** on the Raid Manager post and fill in the name, the raid size (1 to 40) and the date and time, for example `12/5/26 8:00 PM`. Or type **/createevent**.
    - The bot posts the signup message and an attendee list in the registration channel, and a **control panel** for the event in the admin channel. The control panel shows how many people have signed up and which step the event is on, and tells you what to press next.
-   - Each raid needs at least the default tanks and healers from appsettings.json. Press **Set minimums** on the control panel, or use **/setroleminimums**, to change them for this event.
+   - Each raid needs at least the default tanks and healers from appsettings.json. Press **Raid settings** on the control panel, or use **/setraidsettings**, to change the raid size or the minimums for this event, for example to turn a 20-person raid into two 10s. The bot replies with what a split of the current signups would give, and warns when pre-splits won't all be used. Raids already previewed need a **Re-split** to use the new settings, and a finalized event must be reopened first.
 2. Wait for People to Sign up
    - Players click **Sign up** and pick their spec from a dropdown that shows each spec's role. The first time, the bot asks for their character name and class. If they have more than one character, it asks which one first.
    - **Add character** registers an alt, and **Withdraw** backs out of the event.
