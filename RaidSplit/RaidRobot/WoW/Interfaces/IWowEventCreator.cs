@@ -9,7 +9,7 @@ namespace RaidRobot.WoW
 {
     public interface IWowEventCreator
     {
-        Task<(bool WasSuccessful, string Message)> CreateEvent(SocketGuild guild, IGuildUser user, string eventName, DateTime raidTime, int raidSize);
+        Task<(bool WasSuccessful, string Message)> CreateEvent(SocketGuild guild, IGuildUser user, string eventName, string dateText, int raidSize);
         List<RaidEvent> GetActiveEvents(ulong guildID);
         RaidEvent FindActiveEvent(ulong guildID, string eventName);
         Task UpdateAttendeeMessage(RaidEvent raidEvent);

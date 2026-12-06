@@ -23,6 +23,7 @@ namespace RaidRobot.Data
         public ConcurrentDictionary<Guid, RaidEvent> Events => splitData.Events;
         public ConcurrentDictionary<ulong, UnknownMessage> UnknownMessages => splitData.UnknownMessages;
         public ConcurrentDictionary<string, PreSplit> PreSplits => splitData.PreSplits;
+        public ConcurrentDictionary<ulong, MessageDetail> WowManagerMessages => splitData.WowManagerMessages;
 
         public SplitDataStore(IRaidSplitConfiguration config)
         {

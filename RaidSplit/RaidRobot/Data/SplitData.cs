@@ -14,5 +14,8 @@ namespace RaidRobot.Data
         public ConcurrentDictionary<Guid, RaidEvent> Events { get; set; } = new ConcurrentDictionary<Guid, RaidEvent>();
         public ConcurrentDictionary<ulong, UnknownMessage> UnknownMessages { get; set; } = new ConcurrentDictionary<ulong, UnknownMessage>();
         public ConcurrentDictionary<string, PreSplit> PreSplits { get; set; } = new ConcurrentDictionary<string, PreSplit>();
+
+        // WoW Forever: the pinned Raid Manager post in each server's admin channel, by server ID.
+        public ConcurrentDictionary<ulong, MessageDetail> WowManagerMessages { get; set; } = new ConcurrentDictionary<ulong, MessageDetail>();
     }
 }

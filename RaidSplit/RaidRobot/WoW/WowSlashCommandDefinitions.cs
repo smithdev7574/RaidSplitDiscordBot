@@ -55,6 +55,16 @@ namespace RaidRobot.WoW
                         .WithType(ApplicationCommandOptionType.String))
                     .Build(),
 
+                eventCommand(SIMULATE_SIGNUPS_COMMAND, "For testing: signs up made-up people with random classes and specs.")
+                    .AddOption(new SlashCommandOptionBuilder()
+                        .WithName(COUNT_ARGUMENT)
+                        .WithDescription("How many people to sign up.")
+                        .WithRequired(true)
+                        .WithType(ApplicationCommandOptionType.Integer)
+                        .WithMinValue(1)
+                        .WithMaxValue(WowSignupSimulator.MAX_SIMULATED_SIGNUPS))
+                    .Build(),
+
                 new SlashCommandBuilder()
                     .WithName(BUDDIES_COMMAND)
                     .WithDescription("Keeps friends in the same raid when there's room.")

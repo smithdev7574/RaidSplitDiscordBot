@@ -123,15 +123,23 @@ namespace RaidRobot.Tests.WoW
         }
 
         [Fact]
-        public void Edits_NeedAPreviewAndAnOpenEvent()
+        public void Edits_NeedAPreview()
         {
-            raidEvent.FinalizedDT = DateTime.Now;
+            raidEvent.WowPreviewDT = null;
+
             Assert.False(editor.Move(raidEvent, "Dps3", 1).WasSuccessful);
             Assert.False(editor.Swap(raidEvent, "Dps1", "Dps2").WasSuccessful);
+        }
 
-            raidEvent.FinalizedDT = null;
-            raidEvent.WowPreviewDT = null;
-            Assert.False(editor.Move(raidEvent, "Dps3", 1).WasSuccessful);
+        [Fact]
+        public void Edits_StillWorkAfterFinalizing()
+        {
+            raidEvent.FinalizedDT = DateTime.Now;
+
+            Assert.True(editor.Swap(raidEvent, "Dps1", "Dps3").WasSuccessful);
+            Assert.True(editor.Move(raidEvent, "Dps1", 2).WasSuccessful);
+            Assert.Equal(new ulong[] { 1, 2, 7 }, raidEvent.WowRaids[0].UserIDs);
+            Assert.Contains<ulong>(3, raidEvent.WowRaids[1].UserIDs);
         }
 
         [Fact]

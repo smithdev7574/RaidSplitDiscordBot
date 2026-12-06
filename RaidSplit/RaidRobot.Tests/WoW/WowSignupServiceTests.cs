@@ -52,22 +52,70 @@ namespace RaidRobot.Tests.WoW
             Assert.False(service.AddCharacter(BOB, "tankalot", "Mage").WasSuccessful);
         }
 
-        [Fact]
-        public void GetCharactersForRole_OnlyReturnsClassesThatCanPlayIt()
+        [Theory]
+        [InlineData("Tank|ish", "Warrior")]
+        public void AddCharacter_RejectsNamesThatArentOneWordOfLetters(string name, string className)
         {
-            service.AddCharacter(ALICE, "Tankalot", "Warrior");
-            service.AddCharacter(ALICE, "Leafy", "Druid");
-
-            Assert.Equal(2, service.GetCharactersForRole(ALICE, RaidRoles.Tank).Count);
-            Assert.Equal("Leafy", Assert.Single(service.GetCharactersForRole(ALICE, RaidRoles.Healer)).CharacterName);
+            Assert.False(service.AddCharacter(ALICE, name, className).WasSuccessful);
         }
 
         [Fact]
-        public void SignUp_RejectsARoleTheClassCantPlay()
+        public void GetSpecs_ListsEveryClassSpec()
+        {
+            Assert.Equal(new[] { "Balance", "Feral Tank", "Feral DPS", "Restoration" }, service.GetSpecs("druid").Select(x => x.Name));
+            Assert.Empty(service.GetSpecs("Necromancer"));
+        }
+
+        [Theory]
+        [InlineData("Warrior", "Protection", RaidRoles.Tank)]
+        [InlineData("Druid", "Feral DPS", RaidRoles.MeleeDps)]
+        [InlineData("Hunter", "Survival", RaidRoles.MeleeDps)]
+        [InlineData("Hunter", "Marksmanship", RaidRoles.RangedDps)]
+        [InlineData("Priest", "Holy", RaidRoles.Healer)]
+        public void SignUp_TheSpecSetsTheRole(string className, string spec, RaidRoles expectedRole)
+        {
+            service.AddCharacter(ALICE, "Someone", className);
+
+            var result = service.SignUp(raidEvent, ALICE, "Someone", spec);
+
+            Assert.True(result.WasSuccessful);
+            Assert.Equal(expectedRole, raidEvent.WowSignups[ALICE].Role);
+            Assert.Contains($"as {spec} ({expectedRole.ToDisplayName()})", result.Message);
+        }
+
+        [Fact]
+        public void SignUp_UsesTheSpecsConfiguredSpelling()
+        {
+            service.AddCharacter(ALICE, "Sparky", "Mage");
+
+            Assert.True(service.SignUp(raidEvent, ALICE, "Sparky", "fire").WasSuccessful);
+            Assert.Equal("Fire", raidEvent.WowSignups[ALICE].Spec);
+        }
+
+        [Theory]
+        [InlineData("Fire")]
+        [InlineData(null)]
+        public void SignUp_RejectsAMissingSpecOrOneFromAnotherClass(string spec)
         {
             service.AddCharacter(ALICE, "Tankalot", "Warrior");
 
-            Assert.False(service.SignUp(raidEvent, ALICE, "Tankalot", RaidRoles.Healer).WasSuccessful);
+            var result = service.SignUp(raidEvent, ALICE, "Tankalot", spec);
+
+            Assert.False(result.WasSuccessful);
+            Assert.Contains("Pick a spec for Tankalot: Arms, Fury, Protection", result.Message);
+            Assert.Empty(raidEvent.WowSignups);
+        }
+
+        [Fact]
+        public void SignUp_ChangingSpec_ChangesTheRole()
+        {
+            service.AddCharacter(ALICE, "Tankalot", "Warrior");
+            service.SignUp(raidEvent, ALICE, "Tankalot", "Protection");
+
+            service.SignUp(raidEvent, ALICE, "Tankalot", "Fury");
+
+            Assert.Equal("Fury", raidEvent.WowSignups[ALICE].Spec);
+            Assert.Equal(RaidRoles.MeleeDps, raidEvent.WowSignups[ALICE].Role);
         }
 
         [Fact]
@@ -75,19 +123,19 @@ namespace RaidRobot.Tests.WoW
         {
             service.AddCharacter(ALICE, "Tankalot", "Warrior");
 
-            Assert.False(service.SignUp(raidEvent, BOB, "Tankalot", RaidRoles.Tank).WasSuccessful);
+            Assert.False(service.SignUp(raidEvent, BOB, "Tankalot", "Protection").WasSuccessful);
         }
 
         [Fact]
-        public void SignUp_ChangingCharacterAndRole_KeepsTheOriginalSignupTime()
+        public void SignUp_ChangingCharacterAndSpec_KeepsTheOriginalSignupTime()
         {
             service.AddCharacter(ALICE, "Tankalot", "Warrior");
             service.AddCharacter(ALICE, "Leafy", "Druid");
-            service.SignUp(raidEvent, ALICE, "Tankalot", RaidRoles.Tank);
+            service.SignUp(raidEvent, ALICE, "Tankalot", "Protection");
             var firstSignupDT = raidEvent.WowSignups[ALICE].SignupDT;
             Thread.Sleep(20);
 
-            var change = service.SignUp(raidEvent, ALICE, "Leafy", RaidRoles.Healer);
+            var change = service.SignUp(raidEvent, ALICE, "Leafy", "Restoration");
 
             Assert.True(change.WasSuccessful);
             var signup = Assert.Single(raidEvent.WowSignups.Values);
@@ -103,7 +151,7 @@ namespace RaidRobot.Tests.WoW
             raidEvent.WowBench.Add(99);
             service.AddCharacter(ALICE, "Arrows", "Hunter");
 
-            service.SignUp(raidEvent, ALICE, "Arrows", RaidRoles.MeleeDps);
+            service.SignUp(raidEvent, ALICE, "Arrows", "Survival");
 
             Assert.Equal(new ulong[] { 99, ALICE }, raidEvent.WowBench);
         }
@@ -113,7 +161,7 @@ namespace RaidRobot.Tests.WoW
         {
             service.AddCharacter(ALICE, "Arrows", "Hunter");
 
-            service.SignUp(raidEvent, ALICE, "Arrows", RaidRoles.RangedDps);
+            service.SignUp(raidEvent, ALICE, "Arrows", "Marksmanship");
 
             Assert.Empty(raidEvent.WowBench);
         }
@@ -122,7 +170,7 @@ namespace RaidRobot.Tests.WoW
         public void Withdraw_TakesThemOutOfTheirRaid()
         {
             service.AddCharacter(ALICE, "Arrows", "Hunter");
-            service.SignUp(raidEvent, ALICE, "Arrows", RaidRoles.RangedDps);
+            service.SignUp(raidEvent, ALICE, "Arrows", "Marksmanship");
             raidEvent.WowPreviewDT = DateTime.Now;
             raidEvent.WowRaids.Add(new WowRaidAssignment() { RaidNumber = 1, UserIDs = new List<ulong>() { ALICE } });
 
@@ -137,11 +185,11 @@ namespace RaidRobot.Tests.WoW
             service.AddCharacter(ALICE, "Leafy", "Druid");
 
             raidEvent.FinalizedDT = DateTime.Now;
-            Assert.False(service.SignUp(raidEvent, ALICE, "Leafy", RaidRoles.Healer).WasSuccessful);
+            Assert.False(service.SignUp(raidEvent, ALICE, "Leafy", "Restoration").WasSuccessful);
 
             raidEvent.FinalizedDT = null;
             raidEvent.ExpirationDT = DateTime.Now.AddMinutes(-1);
-            Assert.False(service.SignUp(raidEvent, ALICE, "Leafy", RaidRoles.Healer).WasSuccessful);
+            Assert.False(service.SignUp(raidEvent, ALICE, "Leafy", "Restoration").WasSuccessful);
         }
 
         [Theory]

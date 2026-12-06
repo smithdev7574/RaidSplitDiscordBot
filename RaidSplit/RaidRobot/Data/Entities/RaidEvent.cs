@@ -42,6 +42,7 @@ namespace RaidRobot.Data.Entities
         public List<WowRaidAssignment> WowRaids { get; set; } = new List<WowRaidAssignment>();
         public List<ulong> WowBench { get; set; } = new List<ulong>();
         public MessageDetail WowBenchMessage { get; set; }
+        public MessageDetail WowBenchAdminMessage { get; set; }
 
 
         public override string ToString()

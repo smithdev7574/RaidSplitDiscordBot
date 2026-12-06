@@ -12,6 +12,7 @@ namespace RaidRobot.Data
         ConcurrentDictionary<string, GuildMember> Roster { get; }
         ConcurrentDictionary<ulong, UnknownMessage> UnknownMessages { get; }
         ConcurrentDictionary<string, PreSplit> PreSplits { get; }
+        ConcurrentDictionary<ulong, MessageDetail> WowManagerMessages { get; }
         string UpdateRoster(List<GuildMember> roster);
 
         void SaveChanges();

@@ -1,4 +1,5 @@
 using RaidRobot.Data.Entities;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -25,6 +26,18 @@ namespace RaidRobot.WoW
         public int CountOf(RaidRoles role)
         {
             return Members.Count(x => x.Role == role);
+        }
+
+        // Holy Paladin and Holy Priest are different specs, so the class has to match too.
+        // A spec that can fill two roles, like a melee or ranged Survival Hunter, only counts in the same role.
+        public int CountOfSameSpec(WowSignup signup)
+        {
+            if (string.IsNullOrEmpty(signup.Spec))
+                return 0;
+
+            return Members.Count(x => x.Role == signup.Role
+                && string.Equals(x.Spec, signup.Spec, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(x.ClassName, signup.ClassName, StringComparison.OrdinalIgnoreCase));
         }
     }
 }

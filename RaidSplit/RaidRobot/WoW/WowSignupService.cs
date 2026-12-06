@@ -35,6 +35,11 @@ namespace RaidRobot.WoW
             return config.WowForever.Classes.FirstOrDefault(x => string.Equals(x.Name, className?.Trim(), StringComparison.OrdinalIgnoreCase));
         }
 
+        public List<WowSpec> GetSpecs(string className)
+        {
+            return FindClass(className)?.Specs ?? new List<WowSpec>();
+        }
+
         public List<GuildMember> GetCharacters(ulong userID)
         {
             return splitDataStore.Roster.Values
@@ -43,17 +48,11 @@ namespace RaidRobot.WoW
                 .ToList();
         }
 
-        public List<GuildMember> GetCharactersForRole(ulong userID, RaidRoles role)
-        {
-            return GetCharacters(userID)
-                .Where(x => FindClass(x.ClassName)?.Roles.Contains(role) == true)
-                .ToList();
-        }
-
         public (bool WasSuccessful, string Message) AddCharacter(ulong userID, string characterName, string className)
         {
             characterName = characterName?.Trim();
-            if (string.IsNullOrEmpty(characterName) || characterName.Contains(' ')
+            // Letters only, like in game; it also keeps the name safe inside a component ID.
+            if (string.IsNullOrEmpty(characterName) || !characterName.All(char.IsLetter)
                 || characterName.Length < MIN_NAME_LENGTH || characterName.Length > MAX_NAME_LENGTH)
                 return (false, $"Character names are one word, {MIN_NAME_LENGTH} to {MAX_NAME_LENGTH} letters.");
 
@@ -86,7 +85,7 @@ namespace RaidRobot.WoW
             return (true, $"Added {characterName} the {wowClass.Name}.");
         }
 
-        public (bool WasSuccessful, string Message) SignUp(RaidEvent raidEvent, ulong userID, string characterName, RaidRoles role)
+        public (bool WasSuccessful, string Message) SignUp(RaidEvent raidEvent, ulong userID, string characterName, string specName)
         {
             var openCheck = checkEventIsOpen(raidEvent);
             if (!openCheck.WasSuccessful)
@@ -96,13 +95,14 @@ namespace RaidRobot.WoW
             if (character == null || character.UserId != userID)
                 return (false, $"{characterName} isn't one of your characters.");
 
-            var wowClass = FindClass(character.ClassName);
-            if (wowClass == null || !wowClass.Roles.Contains(role))
-                return (false, $"A {character.ClassName} can't sign up as {role.ToDisplayName()}.");
+            var specs = GetSpecs(character.ClassName);
+            var spec = specs.FirstOrDefault(x => string.Equals(x.Name, specName?.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (spec == null)
+                return (false, $"Pick a spec for {character.CharacterName}: {string.Join(", ", specs.Select(x => x.Name))}.");
 
             lock (raidEvent)
             {
-                // One signup per person: changing character or role keeps their original place in line.
+                // One signup per person: changing character or spec keeps their original place in line.
                 var isChange = raidEvent.WowSignups.TryGetValue(userID, out var signup);
                 if (!isChange)
                 {
@@ -113,11 +113,12 @@ namespace RaidRobot.WoW
 
                 signup.CharacterName = character.CharacterName;
                 signup.ClassName = character.ClassName;
-                signup.Role = role;
+                signup.Role = spec.Role;
+                signup.Spec = spec.Name;
                 splitDataStore.SaveChanges();
 
                 var verb = isChange ? "Changed your signup to" : "Signed up";
-                return (true, $"{verb} {character.CharacterName} as {role.ToDisplayName()} for {raidEvent.EventName}.");
+                return (true, $"{verb} {character.CharacterName} as {spec.Name} ({spec.Role.ToDisplayName()}) for {raidEvent.EventName}.");
             }
         }
 

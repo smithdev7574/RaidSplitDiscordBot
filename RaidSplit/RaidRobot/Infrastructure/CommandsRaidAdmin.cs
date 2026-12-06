@@ -24,7 +24,7 @@ namespace RaidRobot.Infrastructure
 
                 if (config.Settings.Game == Games.WowForever)
                 {
-                    await ReplyAsync($"For WoW Forever use /{WoW.WowSlashCommandHandler.CREATE_EVENT_COMMAND} instead.");
+                    await ReplyAsync($"For WoW Forever press Create event on the Raid Manager post in #{config.Settings.AdminChannel}, or use /{WoW.WowSlashCommandHandler.CREATE_EVENT_COMMAND}.");
                     return;
                 }
 

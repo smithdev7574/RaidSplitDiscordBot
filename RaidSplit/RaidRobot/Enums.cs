@@ -19,7 +19,8 @@ namespace RaidRobot
         LateAnnouncement = 9,
         EveryoneRegistrationMessage = 10,
         RegistrationMessage = 11,
-        AttendeeMessage = 12
+        AttendeeMessage = 12,
+        AdminPanelMessage = 13
     }
 
     public enum UnknownMessageTypes

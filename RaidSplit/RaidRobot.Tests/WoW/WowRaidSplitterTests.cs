@@ -13,26 +13,52 @@ namespace RaidRobot.Tests.WoW
         private readonly WowRaidSplitter splitter = new WowRaidSplitter();
 
         [Fact]
-        public void NotEnoughTanks_MakesNoRaidsAndBenchesEveryone()
+        public void NotEnoughTanks_StillMakesOneRaidAndSaysATankIsMissing()
         {
             var signups = signupsInOrder(T, H, H, M, M, M, R, R, R, R);
 
             var result = split(signups, 10, 2, 2);
 
-            Assert.Empty(result.Raids);
-            Assert.Equal(signups, result.Bench);
+            var raid = Assert.Single(result.Raids);
+            Assert.Equal(10, raid.Members.Count);
+            Assert.Empty(result.Bench);
             Assert.Contains("1 more tank", result.Message);
         }
 
         [Fact]
-        public void NotEnoughPeople_SaysHowManyMoreAreNeeded()
+        public void NotEnoughPeople_SeatsEveryoneInAShortRaid()
         {
             var signups = signupsInOrder(T, T, H, H, M);
 
             var result = split(signups, 10, 2, 2);
 
-            Assert.Empty(result.Raids);
+            var raid = Assert.Single(result.Raids);
+            Assert.Equal(signups, raid.Members.OrderBy(x => x.SignupDT));
             Assert.Contains("5 more people", result.Message);
+        }
+
+        [Fact]
+        public void HealerShortWithMorePeopleThanSeats_SeatsEveryHealerAndBenchesLateDps()
+        {
+            // 4 healers against a minimum of 5: every healer gets in, then DPS fill the rest in signup order.
+            var signups = signupsInOrder(T, T, M, M, M, M, R, R, R, R, H, H, H, H);
+
+            var result = split(signups, 10, 2, 5);
+
+            var raid = Assert.Single(result.Raids);
+            Assert.Equal(10, raid.Members.Count);
+            Assert.Equal(4, raid.CountOf(H));
+            Assert.Equal(new[] { signups[6], signups[7], signups[8], signups[9] }, result.Bench);
+            Assert.Contains("1 more healer", result.Message);
+        }
+
+        [Fact]
+        public void NoSignups_MakesNoRaids()
+        {
+            var result = split(new List<WowSignup>(), 10, 2, 2);
+
+            Assert.Empty(result.Raids);
+            Assert.Empty(result.Bench);
         }
 
         [Fact]
@@ -149,7 +175,7 @@ namespace RaidRobot.Tests.WoW
         [InlineData(20, 2, 4)]
         [InlineData(25, 3, 5)]
         [InlineData(40, 4, 8)]
-        public void RandomSignups_AlwaysMakeFullValidBalancedRaids(int raidSize, int minTanks, int minHealers)
+        public void RandomSignups_MakeFullValidBalancedRaids_OrOneShortRaid(int raidSize, int minTanks, int minHealers)
         {
             var random = new Random(raidSize * 100 + minTanks * 10 + minHealers);
             for (var run = 0; run < 500; run++)
@@ -162,12 +188,9 @@ namespace RaidRobot.Tests.WoW
                 Assert.Equal(signups.Count, placed.Count);
                 Assert.Equal(signups.Count, placed.Distinct().Count());
 
-                foreach (var raid in result.Raids)
-                {
-                    Assert.Equal(raidSize, raid.Members.Count);
-                    Assert.True(raid.CountOf(T) >= minTanks);
-                    Assert.True(raid.CountOf(H) >= minHealers);
-                }
+                var fullRaidPossible = signups.Count >= raidSize && signups.Count(x => x.Role == T) >= minTanks && signups.Count(x => x.Role == H) >= minHealers;
+                Assert.Equal(signups.Any() && !fullRaidPossible, result.Message.StartsWith("Not enough"));
+                assertFullRaidsOrOneShortRaid(result, signups, raidSize, minTanks, minHealers);
 
                 foreach (var role in Enum.GetValues<RaidRoles>())
                 {
@@ -335,7 +358,7 @@ namespace RaidRobot.Tests.WoW
         [InlineData(10, 2, 2)]
         [InlineData(25, 3, 5)]
         [InlineData(40, 4, 8)]
-        public void RandomSignupsWithBuddiesItemsAndPreSplits_AlwaysMakeFullValidRaids(int raidSize, int minTanks, int minHealers)
+        public void RandomSignupsWithBuddiesItemsAndPreSplits_MakeFullValidRaids_OrOneShortRaid(int raidSize, int minTanks, int minHealers)
         {
             var random = new Random(raidSize + minTanks + minHealers);
             for (var run = 0; run < 500; run++)
@@ -356,13 +379,73 @@ namespace RaidRobot.Tests.WoW
                 var placed = result.Raids.SelectMany(x => x.Members).Concat(result.Bench).ToList();
                 Assert.Equal(signups.Count, placed.Count);
                 Assert.Equal(signups.Count, placed.Distinct().Count());
-                foreach (var raid in result.Raids)
-                {
-                    Assert.Equal(raidSize, raid.Members.Count);
-                    Assert.True(raid.CountOf(T) >= minTanks, $"Run {run}: raid {raid.RaidNumber} had {raid.CountOf(T)} tanks");
-                    Assert.True(raid.CountOf(H) >= minHealers, $"Run {run}: raid {raid.RaidNumber} had {raid.CountOf(H)} healers");
-                }
+                assertFullRaidsOrOneShortRaid(result, signups, raidSize, minTanks, minHealers);
             }
+        }
+
+        // A short raid still seats as many people, tanks and healers as it can.
+        private static void assertFullRaidsOrOneShortRaid(WowSplitResult result, List<WowSignup> signups, int raidSize, int minTanks, int minHealers)
+        {
+            if (signups.Any() && result.Message.StartsWith("Not enough"))
+            {
+                var shortRaid = Assert.Single(result.Raids);
+                Assert.Equal(Math.Min(signups.Count, raidSize), shortRaid.Members.Count);
+                Assert.Equal(Math.Min(signups.Count(x => x.Role == T), minTanks), Math.Min(shortRaid.CountOf(T), minTanks));
+                Assert.Equal(Math.Min(signups.Count(x => x.Role == H), minHealers), Math.Min(shortRaid.CountOf(H), minHealers));
+                return;
+            }
+
+            foreach (var raid in result.Raids)
+            {
+                Assert.Equal(raidSize, raid.Members.Count);
+                Assert.True(raid.CountOf(T) >= minTanks, $"Raid {raid.RaidNumber} had {raid.CountOf(T)} tanks");
+                Assert.True(raid.CountOf(H) >= minHealers, $"Raid {raid.RaidNumber} had {raid.CountOf(H)} healers");
+            }
+        }
+
+        [Fact]
+        public void MatchingSpecs_AreSpreadAcrossRaids()
+        {
+            // Without spec spreading, the 1st and 3rd melee would share raid 1.
+            var signups = signupsInOrder(T, T, T, T, H, H, H, H, M, M, M, M, M, M, R, R, R, R, R, R);
+            var melee = signups.Where(x => x.Role == M).ToList();
+            melee.ForEach(x => withSpec(x, "Rogue", "Combat"));
+            withSpec(melee[0], "Warrior", "Fury");
+            withSpec(melee[2], "Warrior", "Fury");
+
+            var result = split(signups, 10, 2, 2);
+
+            Assert.Equal(2, result.Raids.Count);
+            Assert.NotEqual(raidOf(result, melee[0].CharacterName), raidOf(result, melee[2].CharacterName));
+            Assert.All(result.Raids, raid => Assert.Equal(3, raid.CountOf(M)));
+        }
+
+        [Fact]
+        public void SameSpecName_InDifferentClasses_IsNotTheSameSpec()
+        {
+            var raid = new WowRaid();
+            raid.Members.Add(withSpec(signupsInOrder(H)[0], "Paladin", "Holy"));
+
+            Assert.Equal(0, raid.CountOfSameSpec(withSpec(signupsInOrder(H)[0], "Priest", "Holy")));
+            Assert.Equal(1, raid.CountOfSameSpec(withSpec(signupsInOrder(H)[0], "Paladin", "holy")));
+            Assert.Equal(0, raid.CountOfSameSpec(signupsInOrder(H)[0]));
+        }
+
+        [Fact]
+        public void SameSpec_InADifferentRole_IsNotTheSameSpec()
+        {
+            var raid = new WowRaid();
+            raid.Members.Add(withSpec(signupsInOrder(R)[0], "Hunter", "Survival"));
+
+            Assert.Equal(0, raid.CountOfSameSpec(withSpec(signupsInOrder(M)[0], "Hunter", "Survival")));
+            Assert.Equal(1, raid.CountOfSameSpec(withSpec(signupsInOrder(R)[0], "Hunter", "Survival")));
+        }
+
+        private static WowSignup withSpec(WowSignup signup, string className, string spec)
+        {
+            signup.ClassName = className;
+            signup.Spec = spec;
+            return signup;
         }
 
         private WowSplitResult split(IEnumerable<WowSignup> signups, int raidSize, int minTanks, int minHealers,

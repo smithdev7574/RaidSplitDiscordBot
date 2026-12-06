@@ -56,9 +56,9 @@ namespace RaidRobot.Infrastructure
             if (!wowForever.Classes.Any())
                 Console.WriteLine("***WARNING*** You have no WowForever classes in your appsettings.json file. Look at the readme for help.");
 
-            var classesWithoutRoles = wowForever.Classes.Where(x => !x.Roles.Any()).Select(x => x.Name).ToList();
-            if (classesWithoutRoles.Any())
-                Console.WriteLine($"***WARNING*** These WowForever classes have no roles and can't sign up: {string.Join(", ", classesWithoutRoles)}");
+            var classesWithoutSpecs = wowForever.Classes.Where(x => !x.Specs.Any()).Select(x => x.Name).ToList();
+            if (classesWithoutSpecs.Any())
+                Console.WriteLine($"***WARNING*** These WowForever classes have no specs and can't sign up: {string.Join(", ", classesWithoutSpecs)}");
         }
     }
 }

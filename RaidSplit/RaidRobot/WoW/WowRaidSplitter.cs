@@ -7,7 +7,8 @@ namespace RaidRobot.WoW
 {
     /// <summary>
     /// Turns WoW Forever signups into as many full raids as they can fill. Everyone who doesn't fit a full raid is benched in signup order.
-    /// Priority, strongest first: raid size and role minimums, pre-splits, buddies, item needs, role balance.
+    /// When there aren't enough for one full raid, everyone who signed up goes into a single short raid instead.
+    /// Priority, strongest first: raid size and role minimums, pre-splits, buddies, item needs, role balance, spreading out matching specs.
     /// </summary>
     public class WowRaidSplitter : IWowRaidSplitter
     {
@@ -22,34 +23,49 @@ namespace RaidRobot.WoW
             // Pre-split tanks or healers locked into one raid can leave too few for the others, so fewer raids may be needed.
             for (var raidCount = countFullRaids(inSignupOrder, request); raidCount > 0; raidCount--)
             {
-                var raids = Enumerable.Range(1, raidCount).Select(x => new WowRaid() { RaidNumber = x }).ToList();
-                lockPreSplits(raids, inSignupOrder, request);
-
-                var unseated = inSignupOrder.Where(x => !isSeated(raids, x)).ToList();
-                var reservedTanks = reserveForMinimum(raids, unseated, RaidRoles.Tank, request.MinTanks);
-                var reservedHealers = reserveForMinimum(raids, unseated, RaidRoles.Healer, request.MinHealers);
-                if (reservedTanks == null || reservedHealers == null)
-                    continue;
-
-                var openSeats = raidCount * request.RaidSize - raids.Sum(x => x.Members.Count) - reservedTanks.Count - reservedHealers.Count;
-                var fillers = unseated.Except(reservedTanks).Except(reservedHealers).Take(openSeats).ToList();
-
-                fillMinimums(raids, reservedTanks, RaidRoles.Tank, request.MinTanks, context);
-                fillMinimums(raids, reservedHealers, RaidRoles.Healer, request.MinHealers, context);
-                fillRemainingSeats(raids, fillers, request.RaidSize, context);
-
-                return new WowSplitResult()
-                {
-                    Raids = raids,
-                    Bench = inSignupOrder.Where(x => !isSeated(raids, x)).ToList(),
-                    Message = $"{raidCount} full raid(s) of {request.RaidSize}.",
-                };
+                var raids = fillRaids(raidCount, inSignupOrder, request, context, allowShort: false);
+                if (raids != null)
+                    return resultFor(raids, inSignupOrder, $"{raidCount} full raid(s) of {request.RaidSize}.");
             }
 
+            if (!inSignupOrder.Any())
+                return new WowSplitResult() { Message = "No one has signed up yet." };
+            if (request.MinTanks + request.MinHealers > request.RaidSize)
+                return new WowSplitResult() { Bench = inSignupOrder, Message = $"{request.MinTanks} tanks and {request.MinHealers} healers won't fit in a raid of {request.RaidSize}." };
+
+            // The guild always wants a raid to run, so with too few for a full one we seat who we have and say what's missing.
+            var shortRaids = fillRaids(1, inSignupOrder, request, context, allowShort: true);
+            return resultFor(shortRaids, inSignupOrder, describeShortRaid(shortRaids[0], request));
+        }
+
+        // Returns null when the raids can't all meet their minimums, unless allowShort seats whoever is available.
+        private List<WowRaid> fillRaids(int raidCount, List<WowSignup> inSignupOrder, WowSplitRequest request, SplitContext context, bool allowShort)
+        {
+            var raids = Enumerable.Range(1, raidCount).Select(x => new WowRaid() { RaidNumber = x }).ToList();
+            lockPreSplits(raids, inSignupOrder, request);
+
+            var unseated = inSignupOrder.Where(x => !isSeated(raids, x)).ToList();
+            var reservedTanks = reserveForMinimum(raids, unseated, RaidRoles.Tank, request.MinTanks, allowShort);
+            var reservedHealers = reserveForMinimum(raids, unseated, RaidRoles.Healer, request.MinHealers, allowShort);
+            if (reservedTanks == null || reservedHealers == null)
+                return null;
+
+            var openSeats = raidCount * request.RaidSize - raids.Sum(x => x.Members.Count) - reservedTanks.Count - reservedHealers.Count;
+            var fillers = unseated.Except(reservedTanks).Except(reservedHealers).Take(openSeats).ToList();
+
+            fillMinimums(raids, reservedTanks, RaidRoles.Tank, request.MinTanks, context);
+            fillMinimums(raids, reservedHealers, RaidRoles.Healer, request.MinHealers, context);
+            fillRemainingSeats(raids, fillers, request.RaidSize, context);
+            return raids;
+        }
+
+        private WowSplitResult resultFor(List<WowRaid> raids, List<WowSignup> inSignupOrder, string message)
+        {
             return new WowSplitResult()
             {
-                Bench = inSignupOrder,
-                Message = explainShortfall(inSignupOrder, request),
+                Raids = raids,
+                Bench = inSignupOrder.Where(x => !isSeated(raids, x)).ToList(),
+                Message = message,
             };
         }
 
@@ -95,11 +111,12 @@ namespace RaidRobot.WoW
         }
 
         // Returns the earliest unseated signups in the role that cover every raid's shortfall, or null if there aren't enough.
-        private List<WowSignup> reserveForMinimum(List<WowRaid> raids, List<WowSignup> unseated, RaidRoles role, int minimum)
+        // With allowShort, returns as many as there are instead of null.
+        private List<WowSignup> reserveForMinimum(List<WowRaid> raids, List<WowSignup> unseated, RaidRoles role, int minimum, bool allowShort)
         {
             var needed = raids.Sum(x => Math.Max(0, minimum - x.CountOf(role)));
             var available = unseated.Where(x => x.Role == role).Take(needed).ToList();
-            return available.Count == needed ? available : null;
+            return available.Count == needed || allowShort ? available : null;
         }
 
         private void fillMinimums(List<WowRaid> raids, List<WowSignup> reserved, RaidRoles role, int minimum, SplitContext context)
@@ -139,6 +156,7 @@ namespace RaidRobot.WoW
 
             return candidates
                 .OrderBy(x => x.CountOf(signup.Role))
+                .ThenBy(x => x.CountOfSameSpec(signup))
                 .ThenBy(x => x.Members.Count)
                 .ThenBy(x => x.RaidNumber)
                 .First();
@@ -149,23 +167,20 @@ namespace RaidRobot.WoW
             return raids.Any(x => x.Members.Contains(signup));
         }
 
-        private string explainShortfall(List<WowSignup> signups, WowSplitRequest request)
+        private string describeShortRaid(WowRaid raid, WowSplitRequest request)
         {
-            if (request.MinTanks + request.MinHealers > request.RaidSize)
-                return $"{request.MinTanks} tanks and {request.MinHealers} healers won't fit in a raid of {request.RaidSize}.";
-
             var missing = new List<string>();
-            var tanks = signups.Count(x => x.Role == RaidRoles.Tank);
-            var healers = signups.Count(x => x.Role == RaidRoles.Healer);
+            var tanks = raid.CountOf(RaidRoles.Tank);
+            var healers = raid.CountOf(RaidRoles.Healer);
 
-            if (signups.Count < request.RaidSize)
-                missing.Add($"{request.RaidSize - signups.Count} more people");
+            if (raid.Members.Count < request.RaidSize)
+                missing.Add($"{request.RaidSize - raid.Members.Count} more people");
             if (tanks < request.MinTanks)
                 missing.Add($"{request.MinTanks - tanks} more tank(s)");
             if (healers < request.MinHealers)
                 missing.Add($"{request.MinHealers - healers} more healer(s)");
 
-            return $"Not enough for a full raid. Need {string.Join(", ", missing)}.";
+            return $"Not enough for a full raid, so Raid 1 is short {string.Join(", ", missing)}.";
         }
 
         /// <summary>

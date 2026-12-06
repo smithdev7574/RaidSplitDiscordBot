@@ -90,7 +90,7 @@ namespace RaidRobot.WoW
             if (raidEvent.WowPreviewDT == null)
                 return message;
 
-            return $"{message}{Environment.NewLine}Run /{WowSlashCommandHandler.PREVIEW_EVENT_COMMAND} again to use the change.";
+            return $"{message}{Environment.NewLine}Re-split the raids to use the change.";
         }
 
         // Reuse an item's existing spelling so "earthshaker" and "Earthshaker" stay one item.

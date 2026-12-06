@@ -12,5 +12,8 @@ namespace RaidRobot.Infrastructure
         public int DefaultMinTanks { get; set; } = Constants.DEFAULT_MIN_TANKS;
         public int DefaultMinHealers { get; set; } = Constants.DEFAULT_MIN_HEALERS;
         public List<WowClass> Classes { get; set; } = new List<WowClass>();
+
+        // Folder of PNGs the bot uploads as its emojis. Blank means the Images folder next to the bot.
+        public string ImagesFolder { get; set; }
     }
 }

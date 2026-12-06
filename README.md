@@ -17,17 +17,20 @@ Our guild moved to WoW Forever, so the bot can now split WoW raids as well as Ev
 **If you run the bot for EverQuest, nothing changes.** `Game` defaults to `EverQuest` when it's missing, so your existing appsettings.json keeps working as is. The `!rr` commands, emoji registration, boxing and class-weight splitting all work the same way.
 
 What's new for WoW Forever:
-* **Game setting.** `"Game": "WowForever"` in the Settings section switches the bot to WoW, and a new `WowForever` section holds the WoW classes, the roles each class can play, class emojis and the default minimum tanks and healers.
-* **Roles are picked per raid.** A player chooses Tank, Healer, Melee DPS or Ranged DPS each time they sign up, so the same person can tank one night and heal the next. The bot only offers roles their class can play.
-* **Buttons instead of emoji reactions.** The signup message has role buttons plus Add character and Withdraw. First-time players get a short form for their character name and class, and players with several characters that can play the chosen role get a dropdown to pick one.
-* **One character per person per event.** Players can register alts and choose which character to bring each night, but there's no boxing. Changing role or character keeps their original place in line.
+* **Game setting.** `"Game": "WowForever"` in the Settings section switches the bot to WoW, and a new `WowForever` section holds the WoW classes, their specs and the role each spec plays, class emojis and the default minimum tanks and healers.
+* **Sign up by spec.** Players pick the spec they'll play each time they sign up, and the spec sets their role, so the same person can tank one night as Protection and DPS the next as Fury.
+* **Specs.** Each class lists its talent specs and the role each one plays. Druids have separate Feral Tank and Feral DPS specs, and Survival Hunters are melee. The splitter spreads matching specs, such as two Fury Warriors, across raids.
+* **Buttons instead of emoji reactions.** The signup message has Sign up, Add character and Withdraw buttons. First-time players get a short form for their character name and class, players with several characters pick one from a dropdown, and then everyone picks a spec.
+* **One character per person per event.** Players can register alts and choose which character to bring each night, but there's no boxing. Changing character or spec keeps their original place in line.
 * **No roster import.** Players register their own characters when they sign up.
 * **Fixed-size raids with role minimums.** Each event has a raid size, set when it's created, and a minimum number of tanks and healers per raid, which admins can change per event.
-* **A new splitter.** It builds as many full raids as the signups can fill and seats people by signup order. The earliest tanks and healers are held for the minimums, and everyone who doesn't fit a full raid goes to a bench to PUG or wait. Inside the raids it spreads tanks, healers, melee and ranged as evenly as possible.
+* **A new splitter.** It builds as many full raids as the signups can fill and seats people by signup order. The earliest tanks and healers are held for the minimums, and everyone who doesn't fit a full raid goes to a bench to PUG or wait. If there aren't enough for one full raid, it still makes one short raid and says what's missing. Inside the raids it spreads tanks, healers, melee and ranged as evenly as possible.
 * **Buddies, item needs and pre-splits carry over.** Pre-splits seat an admin's base group in a raid, buddies stay together when there's room, and people who need the same item are put in different raids. Leaders, looters and inviters aren't used for WoW.
-* **Slash commands.** Every WoW admin command is a Discord slash command with autocomplete for event, character, item and pre-split names. The `!rr` commands stay EverQuest only, and `!rr CreateEvent` on a WoW server points you to `/createevent`.
-* **One message per raid.** Previews post a message for each raid and one for the bench in the split channel, and they update in place after every move, swap, signup or withdrawal. Raids that are short, overfull or under their minimums are flagged with a warning.
-* **Class and role emojis.** Class emojis default to hearts in each class's color and can be swapped for custom icons. Roles use 🛡️ Tank, 🩹 Healer, ⚔️ Melee DPS and 🏹 Ranged DPS.
+* **Admin buttons.** A pinned Raid Manager post in the admin channel creates events and manages buddies and pre-splits. Each event gets a control panel that says what to do next, and each raid and the bench get an admin post with Move, Swap and Send to bench buttons.
+* **Slash commands.** Every WoW admin button also has a slash command, with autocomplete for event, character, item and pre-split names, for admins who'd rather type. The `!rr` commands stay EverQuest only, and `!rr CreateEvent` on a WoW server points you to the Raid Manager post or `/createevent`.
+* **One message per raid.** Previews post a copy of each raid and the bench in the admin channel only. Finalizing posts them for everyone in the split channel. They update in place after every move, swap, signup or withdrawal. Raids that are short, overfull or under their minimums are flagged with a warning.
+* **Changes after finalizing.** Finalizing locks signups, but admins can still move, swap and bench people, so a bench player can be swapped in mid-raid.
+* **Spec icons.** On startup the bot uploads the PNGs in its Images folder as its own emojis, so every server sees the spec icons next to names and in the spec picker. Without an image, classes fall back to hearts in each class's color and roles use 🛡️ Tank, 🩹 Healer, ⚔️ Melee DPS and 🏹 Ranged DPS.
 * **Tests.** A new `RaidRobot.Tests` project (xUnit v3) covers the WoW splitter, signups, raid edits, item needs and Discord's message and command limits.
 
 ## Usage (EverQuest)
@@ -61,42 +64,60 @@ What's new for WoW Forever:
    - There are lots of other commands around PreSplits use the !rr HelpPreSplitAdmin command for more information
 
 ## Usage (WoW Forever)
-Set `"Game": "WowForever"` in appsettings.json. Everything is done with buttons and slash commands, and the admin commands need the Manage Server permission. The bot's replies to admin commands are only visible to the admin who ran them.
+Set `"Game": "WowForever"` in appsettings.json. Players use buttons in the registration channel. Admins use buttons in the admin channel, or the slash commands if they'd rather type. Every admin button and command needs the Manage Server permission, and the bot's replies are only visible to the admin who used them.
+
+When the bot starts, it posts a **Raid Manager** post in the admin channel and pins it (pinning needs the Manage Messages permission). That post is where everything starts.
 
 1. Create Your Event
-   - Type **/createevent** with an event name, the raid size (1 to 40) and the date and time, for example `12/5/26 8:00 PM`. The bot posts the signup message and an attendee list in the registration channel.
-   - Each raid needs at least the default tanks and healers from appsettings.json. Use **/setroleminimums** to change them for this event.
+   - Press **Create event** on the Raid Manager post and fill in the name, the raid size (1 to 40) and the date and time, for example `12/5/26 8:00 PM`. Or type **/createevent**.
+   - The bot posts the signup message and an attendee list in the registration channel, and a **control panel** for the event in the admin channel. The control panel shows how many people have signed up and which step the event is on, and tells you what to press next.
+   - Each raid needs at least the default tanks and healers from appsettings.json. Press **Set minimums** on the control panel, or use **/setroleminimums**, to change them for this event.
 2. Wait for People to Sign up
-   - Players click the role they'll play: 🛡️ Tank, 🩹 Healer, ⚔️ Melee DPS or 🏹 Ranged DPS. The first time, the bot asks for their character name and class. If they have more than one character that can play the role, it asks which one.
+   - Players click **Sign up** and pick their spec from a dropdown that shows each spec's role. The first time, the bot asks for their character name and class. If they have more than one character, it asks which one first.
    - **Add character** registers an alt, and **Withdraw** backs out of the event.
-   - Each person signs up once per event. Clicking a different role or picking a different character updates their signup and keeps their place in line.
-   - The attendee list updates with counts per role as people sign up.
+   - Each person signs up once per event. Signing up again with a different character or spec updates their signup and keeps their place in line.
+   - The attendee list and the control panel update with counts per role as people sign up.
 3. Preview your Raids
-   - Type **/previewevent** with the event name. The bot builds as many full raids as the signups can fill and posts one message per raid, plus a bench message, in the split channel.
+   - Press **Preview raids** on the control panel, or use **/previewevent**. The bot builds as many full raids as the signups can fill and posts one message per raid, plus a bench message, with buttons, in the admin channel. Players don't see anything until you finalize.
    - Seats go in signup order. The earliest tanks and healers are held for each raid's minimums, then the rest of the seats go to whoever signed up next, whatever their role. Everyone else is benched in signup order to PUG or wait for a spot.
-   - When placing people in raids, the bot follows this priority, strongest first: raid size and minimums, pre-splits, buddies, item needs, then an even spread of tanks, healers, melee and ranged.
-   - If there aren't enough people for one full raid, everyone is benched and the bot says what's missing, for example "Need 1 more tank(s)."
-   - Running /previewevent again rebuilds the raids from scratch and replaces any moves or swaps.
+   - When placing people in raids, the bot follows this priority, strongest first: raid size and minimums, pre-splits, buddies, item needs, an even spread of tanks, healers, melee and ranged, then spreading out matching specs so two Fury Warriors or two Holy Priests land in different raids when they can.
+   - If there aren't enough for one full raid, the bot still makes one short raid with whoever signed up, holding every tank and healer it can, and says what's missing, for example "Raid 1 is short 1 more healer(s)." The raid post shows the usual warning, so you can fill the gap by moving people or lowering the minimums.
+   - After a preview, the button becomes **Re-split**. It asks you to confirm, because it rebuilds the raids from scratch and replaces any moves or swaps.
 4. Adjust the Raids
-   - **/move** moves a character to another raid, or to the bench with raid 0.
-   - **/swap** swaps two characters between raids, or between a raid and the bench.
-   - The bot warns when a raid is short, overfull or below its minimum tanks or healers, and shows the same warnings on the raid's message.
+   - Use the buttons on the admin raid posts:
+     - **Move someone here** picks someone from another raid or the bench and moves them into this raid. On the bench post it's **Move someone to the bench**.
+     - **Swap** picks someone in this raid, then which raid (or the bench) their partner is in, then the partner. The raid question is skipped when there's only one place to swap with.
+     - **Send to bench** picks someone in this raid and moves them to the bench.
+   - Discord dropdowns hold at most 25 people, so on a bigger list the bot asks for a role first.
+   - **/move** and **/swap** do the same things by name. Use raid 0 for the bench.
+   - The bot warns when a raid is short, overfull or below its minimum tanks or healers, and shows the same warnings on the raid's messages.
    - People who sign up after the preview go to the end of the bench. People who withdraw are taken out of their raid.
 5. Finalize the Event
-   - **/finalizeevent** locks signups and changes and marks the raid messages FINAL. **/openevent** unlocks it again.
-   - **/cancelevent** removes the event and deletes all of its messages.
+   - Press **Finalize**, or use **/finalizeevent**. Signups lock, the admin copies are marked FINAL, and the raids and bench are posted for everyone in the split channel.
+   - **Reopen**, or **/openevent**, opens signups again and takes the public raid posts down, so a re-split can't leave stale raids up. Finalizing again reposts them.
+   - Moves, swaps and benching still work after finalizing, for when someone drops mid-raid. **Re-split** is locked so the final raids can't be thrown away by accident.
+   - **Reopen**, or **/openevent**, opens signups again.
+   - **Cancel event**, or **/cancelevent**, asks you to confirm, then removes the event and deletes all of its posts.
 
 ### Additional Features (WoW Forever)
 - Buddies
-  - **/buddies set** with character names makes them buddies, **/buddies remove** takes them out of their group, and **/buddies view** lists the groups. Buddies are placed in the same raid when there's room, but they don't change who gets a seat.
+  - Press **Buddies** on the Raid Manager post to see the groups, then **Set buddies** or **Remove buddies** and list the character names. Or use **/buddies set**, **/buddies remove** and **/buddies view**.
+  - Buddies are placed in the same raid when there's room, but they don't change who gets a seat.
 - Item Needs
-  - **/needsitem** with an event, an item and character names records characters who want the same item, so the bot puts them in different raids when it can.
-  - **/removeitemneed** removes those characters' need for the item, or removes the item for everyone if you leave the characters out.
+  - Press **Add item need** on the control panel, or use **/needsitem**, with an item and character names to record characters who want the same item. The bot puts them in different raids when it can.
+  - **Remove item need**, or **/removeitemneed**, removes those characters' need for the item, or removes the item for everyone if you leave the characters out.
 - PreSplits
-  - **/presplit create**, **add**, **remove**, **delete** and **view** manage pre-splits: a base group of characters for a raid. Pre-splits fill raids in name order, so the first one alphabetically is raid 1. Characters who didn't sign up are skipped, and a pre-split can't take the seats a raid needs for its minimum tanks and healers.
+  - Press **Pre-splits** on the Raid Manager post to see them, then **Create**, **Add characters**, **Remove characters** or **Delete**. Or use **/presplit create**, **add**, **remove**, **delete** and **view**.
+  - A pre-split is a base group of characters for a raid. Pre-splits fill raids in name order, so the first one alphabetically is raid 1. Characters who didn't sign up are skipped, and a pre-split can't take the seats a raid needs for its minimum tanks and healers.
+- Testing splits
+  - **/simulatesignups** signs up 1 to 200 made-up people with random names, classes and specs, so you can try previews, moves and swaps without real players. Run it again to add more.
+  - Every raid-size group of signups, in signup order, gets at least the event's minimum tanks and healers, counting real signups, so a multiple of the raid size fills that many raids.
+  - They're added to the event only, not anyone's character list, and never get messages. Cancel the event to get rid of them.
 - Class and Role Emojis
   - Each WoW class has an `EmojiCode` in appsettings.json, shown next to character names. The defaults are hearts in the class colors: 🧡 Druid, 💚 Hunter, 🩵 Mage, 🩷 Paladin, 🤍 Priest, 💛 Rogue, 💙 Shaman, 💜 Warlock, 🤎 Warrior.
-  - To use class icons instead, upload them as emojis for your bot in the [Discord Developer Portal](https://discord.com/developers/applications) (your application's Emojis tab), or to your server, and put their codes in `EmojiCode`, like `<:warrior:123456789012345678>`. Type `\:warrior:` in Discord to see a server emoji's code. Without an emoji, the class name is shown instead.
+  - Spec, class and role icons come from the PNGs in the `Images` folder next to the bot (see `RaidSplit/RaidRobot/Images/README.md` for the file names). On startup the bot uploads any it doesn't have yet as application emojis, which work in every server, so there's nothing to set up in the Developer Portal. A spec icon replaces the class emoji next to that character.
+  - The icons are game artwork, so they aren't in the repo. Copy them into the published bot's `Images` folder, or point `WowForever:ImagesFolder` at a folder of your own.
+  - You can still put a custom emoji code in `EmojiCode`, like `<:warrior:123456789012345678>`. Without an emoji or image, the class name is shown instead.
 
 
 ## Setup
@@ -123,7 +144,9 @@ The bot uses an appsettings.json file for customizations. Someday I may move the
 * An emoji code for classes is optional, our server uses custom emohis for EQ classes. 
 * WowForever - Only used when Game is `WowForever`; EverQuest guilds can leave it out.
     * DefaultMinTanks / DefaultMinHealers - The minimum tanks and healers each raid needs. Admins can change these per event.
-    * Classes - Each WoW class and the roles (`Tank`, `Healer`, `MeleeDps`, `RangedDps`) a character of that class can sign up as. EmojiCode is optional; without one the class name is shown instead.
+    * ImagesFolder - Optional. The folder of PNG icons the bot uploads as its emojis. Leave it out to use the `Images` folder next to the bot.
+    * Classes - Each WoW class and its specs. EmojiCode is optional; without one the class name is shown instead.
+    * Specs - Each class's talent specs and the role (`Tank`, `Healer`, `MeleeDps` or `RangedDps`) each one plays. Players sign up by picking a spec, and a class with no specs can't sign up.
 
 Here is the EverQuest setup. For WoW Forever, set `"Game": "WowForever"`; the `RaidTypes` and `Classes` sections are then not needed.
 ```
@@ -305,21 +328,29 @@ Here is the EverQuest setup. For WoW Forever, set `"Game": "WowForever"`; the `R
 }
 ```
 
-Here is the WowForever section, as it ships in appsettings.json:
+Here is the start of the WowForever section. The appsettings.json that ships with the bot has all nine classes and their specs:
 ```
 "WowForever": {
   "DefaultMinTanks": 2,
   "DefaultMinHealers": 2,
   "Classes": [
-    { "Name": "Druid", "EmojiCode": "🧡", "Roles": [ "Tank", "Healer", "MeleeDps", "RangedDps" ] },
-    { "Name": "Hunter", "EmojiCode": "💚", "Roles": [ "MeleeDps", "RangedDps" ] },
-    { "Name": "Mage", "EmojiCode": "🩵", "Roles": [ "RangedDps" ] },
-    { "Name": "Paladin", "EmojiCode": "🩷", "Roles": [ "Tank", "Healer", "MeleeDps" ] },
-    { "Name": "Priest", "EmojiCode": "🤍", "Roles": [ "Healer", "RangedDps" ] },
-    { "Name": "Rogue", "EmojiCode": "💛", "Roles": [ "MeleeDps" ] },
-    { "Name": "Shaman", "EmojiCode": "💙", "Roles": [ "Healer", "MeleeDps", "RangedDps" ] },
-    { "Name": "Warlock", "EmojiCode": "💜", "Roles": [ "RangedDps" ] },
-    { "Name": "Warrior", "EmojiCode": "🤎", "Roles": [ "Tank", "MeleeDps" ] }
+    {
+      "Name": "Druid", "EmojiCode": "🧡",
+      "Specs": [
+        { "Name": "Balance", "Role": "RangedDps" },
+        { "Name": "Feral Tank", "Role": "Tank" },
+        { "Name": "Feral DPS", "Role": "MeleeDps" },
+        { "Name": "Restoration", "Role": "Healer" }
+      ]
+    },
+    {
+      "Name": "Warrior", "EmojiCode": "🤎",
+      "Specs": [
+        { "Name": "Arms", "Role": "MeleeDps" },
+        { "Name": "Fury", "Role": "MeleeDps" },
+        { "Name": "Protection", "Role": "Tank" }
+      ]
+    }
   ]
 }
 ```

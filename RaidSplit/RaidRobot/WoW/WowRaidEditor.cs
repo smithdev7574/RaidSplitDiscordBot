@@ -72,7 +72,7 @@ namespace RaidRobot.WoW
                 var firstList = listContaining(raidEvent, first.UserID);
                 var secondList = listContaining(raidEvent, second.UserID);
                 if (firstList == null || secondList == null)
-                    return (false, $"{(firstList == null ? first.CharacterName : second.CharacterName)} isn't in a raid or on the bench yet. Use /{WowSlashCommandHandler.MOVE_COMMAND} instead.");
+                    return (false, $"{(firstList == null ? first.CharacterName : second.CharacterName)} isn't in a raid or on the bench yet. Move them instead.");
 
                 if (firstList == secondList)
                     return (false, $"{first.CharacterName} and {second.CharacterName} are already together.");
@@ -136,13 +136,11 @@ namespace RaidRobot.WoW
             return warnings;
         }
 
+        // Finalized raids can still change, so admins can swap in a bench player mid-raid.
         private (bool WasSuccessful, string Message) checkCanEdit(RaidEvent raidEvent)
         {
             if (raidEvent.WowPreviewDT == null)
-                return (false, $"There are no raids yet. Run /{WowSlashCommandHandler.PREVIEW_EVENT_COMMAND} first.");
-
-            if (raidEvent.FinalizedDT != null)
-                return (false, $"{raidEvent.EventName} is finalized. Run /{WowSlashCommandHandler.OPEN_EVENT_COMMAND} to make changes.");
+                return (false, "There are no raids yet. Preview the raids first.");
 
             return (true, string.Empty);
         }

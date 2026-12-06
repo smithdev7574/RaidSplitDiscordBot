@@ -10,7 +10,8 @@ using System.Threading.Tasks;
 namespace RaidRobot.WoW
 {
     /// <summary>
-    /// Handles clicks on WoW signup buttons, the character picker and the add-character form.
+    /// Handles clicks on WoW signup buttons, the character and spec pickers, and the add-character form.
+    /// Signing up goes: Sign up, then the character (if there's more than one), then the spec, which also sets the role.
     /// Every reply is ephemeral, so only the person who clicked sees it.
     /// </summary>
     public class WowSignupMonitor : IWowSignupMonitor
@@ -38,7 +39,7 @@ namespace RaidRobot.WoW
         public void Initialize()
         {
             client.ButtonExecuted += buttonClicked;
-            client.SelectMenuExecuted += characterPicked;
+            client.SelectMenuExecuted += menuPicked;
             client.ModalSubmitted += characterFormSubmitted;
         }
 
@@ -58,14 +59,17 @@ namespace RaidRobot.WoW
 
                 switch (componentID.Action)
                 {
-                    case WowComponentID.ACTION_SIGN_UP when componentID.Role != null:
-                        await signUpForRole(component, raidEvent, componentID.Role.Value);
+                    case WowComponentID.ACTION_SIGN_UP:
+                        await startSignUp(component, raidEvent);
                         break;
                     case WowComponentID.ACTION_WITHDRAW:
-                        await respondAndRefresh(component, raidEvent, signupService.Withdraw(raidEvent, component.User.Id));
+                        var result = signupService.Withdraw(raidEvent, component.User.Id);
+                        await component.RespondAsync(result.Message, ephemeral: true);
+                        if (result.WasSuccessful)
+                            await updateAttendeeMessage(raidEvent);
                         break;
                     case WowComponentID.ACTION_ADD_CHARACTER:
-                        await component.RespondWithModalAsync(messageBuilder.BuildCharacterForm(raidEvent, null));
+                        await component.RespondWithModalAsync(messageBuilder.BuildCharacterForm(raidEvent, false));
                         break;
                 }
             }
@@ -75,36 +79,24 @@ namespace RaidRobot.WoW
             }
         }
 
-        private async Task signUpForRole(SocketMessageComponent component, RaidEvent raidEvent, RaidRoles role)
+        private async Task startSignUp(SocketMessageComponent component, RaidEvent raidEvent)
         {
-            var userID = component.User.Id;
-            if (!signupService.GetCharacters(userID).Any())
+            var characters = signupService.GetCharacters(component.User.Id);
+            if (!characters.Any())
             {
-                await component.RespondWithModalAsync(messageBuilder.BuildCharacterForm(raidEvent, role));
+                await component.RespondWithModalAsync(messageBuilder.BuildCharacterForm(raidEvent, true));
                 return;
             }
 
-            var eligibleCharacters = signupService.GetCharactersForRole(userID, role);
-            if (!eligibleCharacters.Any())
-            {
-                var characters = string.Join(", ", signupService.GetCharacters(userID).Select(x => $"{x.CharacterName} ({x.ClassName})"));
-                await component.RespondAsync($"None of your characters can play {role.ToDisplayName()}: {characters}. Use Add character to add one that can.", ephemeral: true);
-                return;
-            }
-
-            if (eligibleCharacters.Count == 1)
-            {
-                await respondAndRefresh(component, raidEvent, signupService.SignUp(raidEvent, userID, eligibleCharacters[0].CharacterName, role));
-                return;
-            }
-
-            await component.RespondAsync(components: messageBuilder.BuildCharacterPicker(raidEvent, role, eligibleCharacters).Build(), ephemeral: true);
+            var picker = characters.Count == 1
+                ? specPicker(raidEvent, characters[0])
+                : messageBuilder.BuildCharacterPicker(raidEvent, characters);
+            await component.RespondAsync(components: picker.Build(), ephemeral: true);
         }
 
-        private async Task characterPicked(SocketMessageComponent component)
+        private async Task menuPicked(SocketMessageComponent component)
         {
-            if (!WowComponentID.TryParse(component.Data.CustomId, out var componentID)
-                || componentID.Action != WowComponentID.ACTION_PICK_CHARACTER || componentID.Role == null)
+            if (!WowComponentID.TryParse(component.Data.CustomId, out var componentID))
                 return;
 
             try
@@ -116,27 +108,48 @@ namespace RaidRobot.WoW
                     return;
                 }
 
-                var result = signupService.SignUp(raidEvent, component.User.Id, component.Data.Values.FirstOrDefault(), componentID.Role.Value);
-
-                // Swap the picker for the result so it can't be used twice.
-                await component.UpdateAsync(message =>
+                switch (componentID.Action)
                 {
-                    message.Content = result.Message;
-                    message.Components = new ComponentBuilder().Build();
-                });
-
-                if (result.WasSuccessful)
-                    await updateAttendeeMessage(raidEvent);
+                    case WowComponentID.ACTION_PICK_CHARACTER:
+                        await characterPicked(component, raidEvent);
+                        break;
+                    case WowComponentID.ACTION_PICK_SPEC:
+                        await specPicked(component, raidEvent, componentID.CharacterName);
+                        break;
+                }
             }
             catch (Exception ex)
             {
-                await reportError(component, "character pick", ex);
+                await reportError(component, "menu pick", ex);
             }
+        }
+
+        private async Task characterPicked(SocketMessageComponent component, RaidEvent raidEvent)
+        {
+            var characterName = component.Data.Values.FirstOrDefault();
+            var character = findOwnCharacter(component.User.Id, characterName);
+            if (character == null)
+            {
+                await replaceMenu(component, $"{characterName} isn't one of your characters.", new ComponentBuilder());
+                return;
+            }
+
+            await replaceMenu(component, string.Empty, specPicker(raidEvent, character));
+        }
+
+        private async Task specPicked(SocketMessageComponent component, RaidEvent raidEvent, string characterName)
+        {
+            var result = signupService.SignUp(raidEvent, component.User.Id, characterName, component.Data.Values.FirstOrDefault());
+            await replaceMenu(component, result.Message, new ComponentBuilder());
+
+            if (result.WasSuccessful)
+                await updateAttendeeMessage(raidEvent);
         }
 
         private async Task characterFormSubmitted(SocketModal modal)
         {
-            if (!WowComponentID.TryParse(modal.Data.CustomId, out var componentID) || componentID.Action != WowComponentID.ACTION_CHARACTER_FORM)
+            if (!WowComponentID.TryParse(modal.Data.CustomId, out var componentID)
+                || (componentID.Action != WowComponentID.ACTION_CHARACTER_FORM && componentID.Action != WowComponentID.ACTION_SIGN_UP_FORM))
                 return;
 
             try
@@ -146,18 +159,15 @@ namespace RaidRobot.WoW
                 var className = modal.Data.Components.FirstOrDefault(x => x.CustomId == WowMessageBuilder.CLASS_INPUT_ID)?.Value;
 
                 var addResult = signupService.AddCharacter(modal.User.Id, name, className);
-                if (!addResult.WasSuccessful || raidEvent == null || componentID.Role == null)
+                var character = findOwnCharacter(modal.User.Id, name);
+                if (!addResult.WasSuccessful || raidEvent == null || character == null || componentID.Action != WowComponentID.ACTION_SIGN_UP_FORM)
                 {
                     await modal.RespondAsync(addResult.Message, ephemeral: true);
                     return;
                 }
 
-                // They opened the form by clicking a role, so finish signing them up as that role.
-                var signupResult = signupService.SignUp(raidEvent, modal.User.Id, name, componentID.Role.Value);
-                await modal.RespondAsync($"{addResult.Message} {signupResult.Message}", ephemeral: true);
-
-                if (signupResult.WasSuccessful)
-                    await updateAttendeeMessage(raidEvent);
+                // They opened the form from Sign up, so carry on to picking a spec.
+                await modal.RespondAsync(addResult.Message, components: specPicker(raidEvent, character).Build(), ephemeral: true);
             }
             catch (Exception ex)
             {
@@ -165,11 +175,24 @@ namespace RaidRobot.WoW
             }
         }
 
-        private async Task respondAndRefresh(SocketInteraction interaction, RaidEvent raidEvent, (bool WasSuccessful, string Message) result)
+        private ComponentBuilder specPicker(RaidEvent raidEvent, GuildMember character)
         {
-            await interaction.RespondAsync(result.Message, ephemeral: true);
-            if (result.WasSuccessful)
-                await updateAttendeeMessage(raidEvent);
+            return messageBuilder.BuildSpecPicker(raidEvent, character, signupService.GetSpecs(character.ClassName));
+        }
+
+        private GuildMember findOwnCharacter(ulong userID, string characterName)
+        {
+            return signupService.GetCharacters(userID).FirstOrDefault(x => string.Equals(x.CharacterName, characterName?.Trim(), StringComparison.OrdinalIgnoreCase));
+        }
+
+        // Swaps the menu in place so it can't be used twice.
+        private async Task replaceMenu(SocketMessageComponent component, string content, ComponentBuilder components)
+        {
+            await component.UpdateAsync(message =>
+            {
+                message.Content = content;
+                message.Components = components.Build();
+            });
         }
 
         private async Task updateAttendeeMessage(RaidEvent raidEvent)
@@ -177,9 +200,8 @@ namespace RaidRobot.WoW
             using var scope = scopeFactory.CreateScope();
             await scope.ServiceProvider.GetRequiredService<IWowEventCreator>().UpdateAttendeeMessage(raidEvent);
 
-            // After a preview, signups and withdrawals also change the raid and bench announcements.
-            if (raidEvent.WowPreviewDT != null)
-                await scope.ServiceProvider.GetRequiredService<IWowRaidOrchestrator>().RefreshAnnouncements(raidEvent);
+            // Signups also change the control panel's counts and, after a preview, the raid and bench posts.
+            await scope.ServiceProvider.GetRequiredService<IWowRaidOrchestrator>().RefreshAnnouncements(raidEvent);
         }
 
         private RaidEvent findEvent(Guid eventID)

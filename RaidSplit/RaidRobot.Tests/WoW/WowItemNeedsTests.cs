@@ -88,7 +88,7 @@ namespace RaidRobot.Tests.WoW
 
             var result = itemNeeds.Add(raidEvent, "Earthshaker", "Thunder");
 
-            Assert.Contains("/previewevent again", result.Message);
+            Assert.Contains("Re-split the raids", result.Message);
         }
 
         [Fact]

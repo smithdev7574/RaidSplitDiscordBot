@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 namespace RaidRobot.WoW
 {
     /// <summary>
-    /// Creates WoW Forever raid events and posts their signup message, attendee list and announcement.
+    /// Creates WoW Forever raid events and posts their signup message, attendee list, announcement and admin control panel.
     /// </summary>
     public class WowEventCreator : IWowEventCreator
     {
@@ -20,23 +20,30 @@ namespace RaidRobot.WoW
         private readonly ISplitDataStore splitDataStore;
         private readonly ITextCommunicator textCommunicator;
         private readonly IWowMessageBuilder messageBuilder;
+        private readonly IWowAdminMessageBuilder adminMessageBuilder;
 
         public WowEventCreator(
             IRaidSplitConfiguration config,
             ISplitDataStore splitDataStore,
             ITextCommunicator textCommunicator,
-            IWowMessageBuilder messageBuilder)
+            IWowMessageBuilder messageBuilder,
+            IWowAdminMessageBuilder adminMessageBuilder)
         {
             this.config = config;
             this.splitDataStore = splitDataStore;
             this.textCommunicator = textCommunicator;
             this.messageBuilder = messageBuilder;
+            this.adminMessageBuilder = adminMessageBuilder;
         }
 
-        public async Task<(bool WasSuccessful, string Message)> CreateEvent(SocketGuild guild, IGuildUser user, string eventName, DateTime raidTime, int raidSize)
+        public async Task<(bool WasSuccessful, string Message)> CreateEvent(SocketGuild guild, IGuildUser user, string eventName, string dateText, int raidSize)
         {
+            eventName = eventName?.Trim();
             if (user == null || string.IsNullOrEmpty(eventName))
                 return (false, "An event needs a name and someone to create it.");
+
+            if (!DateTime.TryParse(dateText, out var raidTime))
+                return (false, $"I can't read the date {dateText}. Try something like 12/5/26 8:00 PM.");
 
             if (FindActiveEvent(guild.Id, eventName) != null)
                 return (false, $"There is already an active event named {eventName}. Cancel the existing event or choose another name.");
@@ -52,6 +59,10 @@ namespace RaidRobot.WoW
             var channel = guild.TextChannels.FirstOrDefault(x => x.Name == config.Settings.RegistrationChannel);
             if (channel == null)
                 return (false, $"Could not find a Registration Channel Named {config.Settings.RegistrationChannel}. Please check your appsettings.json");
+
+            var adminChannel = guild.TextChannels.FirstOrDefault(x => x.Name == config.Settings.AdminChannel);
+            if (adminChannel == null)
+                return (false, $"Could not find an Admin Channel Named {config.Settings.AdminChannel}. Please check your appsettings.json");
 
             var raidEvent = new RaidEvent()
             {
@@ -70,16 +81,17 @@ namespace RaidRobot.WoW
                 messageBuilder.BuildRegistrationMessage(raidEvent), messageBuilder.BuildRegistrationButtons(raidEvent));
             raidEvent.Messages[MessageContexts.RegistrationMessage] = registrationResult.ConvertToMessageDetail();
 
-            var attendeeResult = await textCommunicator.SendMessage(guild.Id, channel.Id, messageBuilder.BuildAttendeeMessage(raidEvent));
+            var attendeeResult = await textCommunicator.SendMessage(guild.Id, channel.Id, string.Empty, embed: messageBuilder.BuildAttendeeMessage(raidEvent));
             raidEvent.Messages[MessageContexts.AttendeeMessage] = attendeeResult.ConvertToMessageDetail();
 
-            var announceResult = await textCommunicator.SendMessage(guild.Id, channel.Id, $"{guild.EveryoneRole.Mention} Sign up for {raidEvent.EventName} above.");
-            raidEvent.Messages[MessageContexts.EveryoneRegistrationMessage] = announceResult.ConvertToMessageDetail();
+            var panelResult = await textCommunicator.SendMessage(guild.Id, adminChannel.Id,
+                adminMessageBuilder.BuildEventPanel(raidEvent), adminMessageBuilder.BuildEventPanelButtons(raidEvent));
+            raidEvent.Messages[MessageContexts.AdminPanelMessage] = panelResult.ConvertToMessageDetail();
 
             splitDataStore.Events.TryAdd(raidEvent.EventID, raidEvent);
             splitDataStore.SaveChanges();
 
-            return (true, $"Created {eventName}: raids of {raidSize}, at least {minTanks} tanks and {minHealers} healers. Use /{WowSlashCommandHandler.SET_ROLE_MINIMUMS_COMMAND} to change the minimums.");
+            return (true, $"Created {eventName}: raids of {raidSize}, at least {minTanks} tanks and {minHealers} healers. Its control panel is in #{adminChannel.Name}.");
         }
 
         public RaidEvent FindActiveEvent(ulong guildID, string eventName)
@@ -100,7 +112,8 @@ namespace RaidRobot.WoW
             if (!raidEvent.Messages.TryGetValue(MessageContexts.AttendeeMessage, out var attendeeMessage))
                 return;
 
-            await textCommunicator.UpdateMessage(raidEvent.GuildID, attendeeMessage.ChannelID, attendeeMessage.MessageID, messageBuilder.BuildAttendeeMessage(raidEvent));
+            // Empty text clears the old plain-text list from events posted before the list became an embed.
+            await textCommunicator.UpdateMessage(raidEvent.GuildID, attendeeMessage.ChannelID, attendeeMessage.MessageID, string.Empty, embed: messageBuilder.BuildAttendeeMessage(raidEvent));
         }
     }
 }
